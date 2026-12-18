@@ -1,6 +1,6 @@
 {
   "name": "aether-predator-verify",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "type": "module",
   "description": "Offline Predator evidence verification and portable assessment reviews",
@@ -12,14 +12,30 @@
     "predator-verify": "packages/coverage/cli.mjs"
   },
   "scripts": {
-    "test": "node --test packages/coverage/coverage.test.mjs && node packages/coverage/cli.mjs fixtures",
-    "demo": "node packages/coverage/demo.mjs demo-review"
+    "test": "node scripts/qualify.mjs",
+    "demo": "node packages/coverage/cli.mjs demo",
+    "bench": "node scripts/benchmarks.mjs",
+    "pack:release": "node scripts/release.mjs pack",
+    "release:verify": "node scripts/release.mjs verify",
+    "release:sign": "node scripts/release.mjs sign"
   },
   "exports": {
-    "./coverage": "./packages/coverage/coverage.mjs"
+    "./coverage": {
+      "types": "./packages/coverage/index.d.ts",
+      "import": "./packages/coverage/coverage.mjs",
+      "default": "./packages/coverage/coverage.mjs"
+    },
+    "./adapters": "./packages/adapters/adapters.mjs",
+    "./intelligence": "./packages/intelligence/intelligence.mjs",
+    "./passport": "./packages/passport/index.mjs",
+    "./trust": "./packages/trust/index.mjs",
+    "./control-map": "./packages/trust/control-map.mjs"
   },
   "files": [
     "packages",
+    "web",
+    "docs",
+    "scripts/release.mjs",
     "LICENSE",
     "README.md"
   ]
