@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-{{SCRIPT_HASH}}'; style-src 'sha256-{{STYLE_HASH}}'; base-uri 'none'; form-action 'none'; frame-src 'none'; object-src 'none'; connect-src 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Predator Verify · Assessment review</title>
+<style>{{STYLE}}</style>
+</head>
+<body>
+<a class="skip" href="#workspace">Skip to review</a>
+<div class="shell">
+  <aside class="sidebar">
+    <div class="brand"><span class="mark" aria-hidden="true">◆</span><div>Predator Verify<small>Aether AI LLC</small></div></div>
+    <nav aria-label="Review views" id="navigation"></nav>
+    <div class="offline"><span class="signal" aria-hidden="true"></span> Offline workspace</div>
+  </aside>
+  <main id="workspace" tabindex="-1">
+    <header class="top"><div id="location">Assessment review</div><button type="button" id="open-import" class="button primary">Import history</button></header>
+    <section id="import-panel" class="import-panel" aria-labelledby="import-title" hidden>
+      <div class="section-heading"><h2 id="import-title" tabindex="-1">Import a signed history</h2><button type="button" id="close-import" class="button">Close</button></div>
+      <p>Choose the transferred history and the site pins and public key you obtained independently.</p>
+      <form id="import-form">
+        <div class="file-grid">
+          <label>Assessment history <small>JSON · up to 8 MiB</small><input id="history-file" type="file" accept=".json,application/json" required></label>
+          <label>Site pins <small>JSON · up to 8 KiB</small><input id="pins-file" type="file" accept=".json,application/json" required></label>
+          <label>Trusted producer key <small>Ed25519 public PEM · up to 4 KiB</small><input id="key-file" type="file" accept=".pem,application/x-pem-file" required></label>
+        </div>
+        <div class="actions"><button class="button primary" id="verify-import" type="submit">Verify and open</button><button id="sample" class="button" type="button">Open synthetic example</button></div>
+      </form>
+    </section>
+    <div id="notice" role="status" aria-live="polite" aria-atomic="true"></div>
+    <section id="view" aria-labelledby="view-title"></section>
+  </main>
+</div>
+<noscript>Enable JavaScript to verify a signed assessment history locally.</noscript>
+<script>{{SCRIPT}}</script>
+</body>
+</html>
