@@ -1,0 +1,17 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "aether-predator-verify-python"
+version = "0.3.0"
+description = "Offline Predator Verify v1 assessment reader"
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+license-files = ["LICENSE"]
+dependencies = []
+[project.scripts]
+predator-verify-py = "predator_verify.__main__:main"
+[tool.setuptools.packages.find]
+include = ["predator_verify*"]
