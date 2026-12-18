@@ -1,0 +1,26 @@
+{
+  "name": "aether-predator-verify",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "description": "Offline Predator evidence verification and portable assessment reviews",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22"
+  },
+  "bin": {
+    "predator-verify": "packages/coverage/cli.mjs"
+  },
+  "scripts": {
+    "test": "node --test packages/coverage/coverage.test.mjs && node packages/coverage/cli.mjs fixtures",
+    "demo": "node packages/coverage/demo.mjs demo-review"
+  },
+  "exports": {
+    "./coverage": "./packages/coverage/coverage.mjs"
+  },
+  "files": [
+    "packages",
+    "LICENSE",
+    "README.md"
+  ]
+}
