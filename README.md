@@ -1,27 +1,65 @@
 # Predator Verify
 
-Open-source, offline evidence verification maintained by **Aether AI LLC**. Review receipts and signed assessment histories without a cloud account, model or access to private Predator systems.
+<img src="docs/assets/social-preview.png" alt="Predator Verify. Offline evidence verification by Aether AI LLC." width="640">
 
-| Capability | What you get |
-|---|---|
-| Explain | Observed fact, unknown condition and next request |
-| Compare | Changed, lost, stale or reused observations; comparable new matches |
-| Remember | Recipient-selected baseline, missing and additional checks |
-| Verify | Signature, history and site-pin verification with deterministic replay |
+**Review signed assessment histories and receipts offline.**
 
-## Quick start
+Predator Verify is an open-source tool for evidence reviewers, security teams, and auditors. Given an assessment export and separately held trust files, it verifies the signed history and shows what was observed, what changed, and where evidence is still missing.
 
-Clone or download this repository. Run the dependency-free Node CLI with Node 22+:
+## Try it in 60 seconds
+
+Clone the repository and run the demo with Node.js 22 or later. The CLI has no npm dependencies and runs without a cloud account.
 
 ```sh
-node packages/coverage/demo.mjs demo-review
-node packages/coverage/cli.mjs coverage demo-review/transfer/history.json --trusted-key demo-review/trust/producer.pub.pem --pins demo-review/trust/site.json
-node packages/coverage/cli.mjs --help
-npm test
+git clone https://github.com/AetherAi4/predator-verify.git
+cd predator-verify
+node packages/coverage/cli.mjs demo
 ```
 
-[Coverage guide and format](packages/coverage/README.md) · [Predator public repository](https://github.com/AetherAi4/Predator) · [MIT license](LICENSE)
+The command signs and verifies a synthetic history, prints a coverage review, and writes `report.html` and `report.json` to a new temporary directory. The output includes that directory's path. Open `report.html` locally. Start with three rows:
 
-The existing Node receipt verifier is vendored from the public Predator repository; all existing commands still run through the new CLI. Python and interactive browser receipt verification remain available in [Predator's packages](https://github.com/AetherAi4/Predator/tree/main/packages). Generate an offline graphical coverage report via `--html` after CLI verification.
+- **Database** is an expected check with no observation in the latest snapshot.
+- **Build** reuses an earlier observation. The report asks for a new one.
+- **Identity** has a new matching observation under the same comparison context.
 
-**Trust boundary:** PASS means signature integrity under the chosen producer key and match to the separately held site pins. It is not proof of original scanner evidence, service health, repair, custody or authorization. No independent field qualification is claimed. No proprietary systems are distributed.
+The sample public key and pins are generated for the demo. For an operational review, get the trusted producer public key and site pins through a separately authorized channel.
+
+## Open the offline browser reviewer
+
+Open `web/index.html` from the local checkout or package. It verifies the bundled signed example when it opens. To review your own history, choose **Import history** and select the history, separately held producer public key, and site pins. [Browser guide](docs/browser.md)
+
+## What you can review
+
+| Capability | What the report shows |
+| --- | --- |
+| Explain | The observed fact, the remaining evidence gap, and the next request for each check. |
+| Compare | What changed across signed snapshots, including fresh observations, reused evidence, stale records, and missing checks. |
+| Remember | Which check and asset pairs were expected under the recipient-selected baseline and which were additional. |
+| Verify | Whether the Ed25519 signatures, history chain, and selected site pins agree. The same inputs produce the same canonical report. |
+
+## Verify your own export
+
+Supply the signed history, a trusted producer public key, and your site pins. Pins include the expected history head, selected baseline, and review cutoff.
+
+```sh
+node packages/coverage/cli.mjs coverage history.json --trusted-key producer.pub.pem --pins site.json
+```
+
+Add `--json` for the canonical machine-readable report or `--html` for a standalone report you can open offline. The CLI prints the canonical report's SHA-256 digest to stderr. Run `node packages/coverage/cli.mjs --help` for commands, including existing receipt-verification commands.
+
+A successful coverage review establishes integrity under the supplied trust inputs. A signed observation remains a producer assertion about the source evidence. Live service health, remediation, custody, and authorization require separate evidence.
+
+## Documentation
+
+- [Offline installation and package integrity](docs/installation.md)
+- [Coverage guide and signed format](packages/coverage/README.md)
+- [Input adapters](ADAPTERS.md)
+- [Gap analysis and comparison across histories](docs/intelligence.md)
+- [Portable verification passports](docs/passport.md) and [trust tools](docs/trust.md)
+- [Python reader](python/README.md)
+- [Benchmarks](BENCHMARKS.md)
+- [Contributing](CONTRIBUTING.md), [security policy](SECURITY.md), and [MIT license](LICENSE)
+
+Run `npm test` from the repository root to check the implementation and receipt fixtures. Independent reviewer and disconnected replay trials remain pending for field qualification.
+
+Maintained by Aether AI LLC.
