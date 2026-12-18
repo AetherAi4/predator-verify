@@ -1,13 +1,14 @@
 // SPDX-License-Identifier: MIT
 import { createHash } from 'node:crypto';
-import { MAX_INPUT_BYTES, ImportError, parseStrictJson, requireInput } from './strict-json.mjs';
+import { MAX_INPUT_BYTES, MAX_NORMALIZED_BYTES, ImportError, parseStrictJson, requireInput } from './strict-json.mjs';
 import { object, readers } from './readers.mjs';
 
-export { MAX_INPUT_BYTES, ImportError };
+export { MAX_INPUT_BYTES, MAX_NORMALIZED_BYTES, ImportError };
 export const IMPORT_SCHEMA = 'predator.verify-import/v1';
 export const IMPORT_FORMATS = Object.freeze(Object.keys(readers));
 export const MAX_RECORDS = 10_000;
-const MAX_OUTPUT_BYTES = 16 * 1024 * 1024;
+const MAX_OUTPUT_BYTES = MAX_NORMALIZED_BYTES;
+const MAX_COMPARISON_BYTES = 32 * 1024 * 1024;
 const TRUST = 'unverified_external_report';
 const SHA256 = /^sha256:[0-9a-f]{64}$/;
 const hash = data => 'sha256:' + createHash('sha256').update(data).digest('hex');
@@ -68,6 +69,17 @@ export function importEvidence(bytes, { format, expectedSha256 } = {}) {
   };
 }
 
+/**
+ * Recompute a normalized unsigned report against the original bytes. A match
+ * establishes projection reproducibility, not producer identity or signature trust.
+ */
+export function reproduceEvidenceImport(bytes, normalizedBytes, { format, expectedSha256 } = {}) {
+  const supplied = parseStrictJson(normalizedBytes, { normalized: true });
+  const computed = importEvidence(bytes, { format, expectedSha256 });
+  requireInput(canonical(supplied) === canonical(computed), 'Normalized report does not match reproduced source projection.');
+  return computed;
+}
+
 function comparisonKey(record) {
   const { kind, id, scope, attributes } = record;
   if (!id || !scope || kind === 'signature') return null;
@@ -99,11 +111,11 @@ function groupRecords(records) {
  * Compare the projected records in two external documents. The caller is
  * responsible for establishing equivalent scope/configuration and naming it.
  */
-export function compareEvidenceImports(beforeBytes, afterBytes, { format, context } = {}) {
+export function compareEvidenceImports(beforeBytes, afterBytes, { format, context, expectedBeforeSha256, expectedAfterSha256 } = {}) {
   requireInput(typeof context === 'string' && /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/.test(context),
     'An explicit comparison context label is required.');
-  const before = importEvidence(beforeBytes, { format });
-  const after = importEvidence(afterBytes, { format });
+  const before = importEvidence(beforeBytes, { format, expectedSha256: expectedBeforeSha256 });
+  const after = importEvidence(afterBytes, { format, expectedSha256: expectedAfterSha256 });
   requireInput(before.source.version === after.source.version, 'Import versions differ.');
   const first = groupRecords(before.records);
   const second = groupRecords(after.records);
@@ -124,7 +136,7 @@ export function compareEvidenceImports(beforeBytes, afterBytes, { format, contex
       after: b.map(record => record.lineage),
     };
   });
-  return {
+  const comparison = {
     schema: 'predator.verify-import-comparison/v1',
     trust: TRUST,
     context,
@@ -133,4 +145,6 @@ export function compareEvidenceImports(beforeBytes, afterBytes, { format, contex
     unmatched: { before: first.unkeyed, after: second.unkeyed },
     rows,
   };
+  requireInput(Buffer.byteLength(JSON.stringify(comparison)) <= MAX_COMPARISON_BYTES, 'Comparison output byte limit exceeded.');
+  return comparison;
 }

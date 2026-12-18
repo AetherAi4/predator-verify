@@ -6,7 +6,28 @@ predator-verify import bom.cdx.json --format cyclonedx > bom-import.json
 predator-verify import report.json --format trivy --expect-sha256 sha256:DIGEST
 ```
 
-Select the format explicitly. Replace `DIGEST` with the 64 lowercase hexadecimal digits of a SHA-256 commitment obtained from an independent source. Exit 0 means the reader recognized and projected the document. Exit 1 means input refusal and exit 2 means command usage error. The dependency-free Node reader opens one local file and does not fetch document URIs, certificates, logs, sources, or reference data.
+Select the format explicitly. Replace `DIGEST` with the 64 lowercase hexadecimal digits of a SHA-256 commitment obtained from an independent source. Exit 0 means the reader recognized and projected the document. Exit 1 means input refusal and exit 2 means command usage error. The dependency-free Node reader opens the explicitly supplied regular local files and does not fetch document URIs, certificates, logs, sources, or reference data.
+
+## Compare two external reports
+
+```sh
+predator-verify import previous.sarif --format sarif --compare-after current.sarif --context same-target-rules-and-scan-options
+```
+
+Supply `--expect-sha256 sha256:BEFORE_DIGEST` and `--expect-after-sha256 sha256:AFTER_DIGEST` to enforce separately retained commitments to each original report. Use full lowercase 64-character digest values after the prefix. The output remains an unsigned external report comparison, not a verification of scanner identity or remediation. The context label is required and is asserted by the reviewer; different versions, explicit digest mismatches, and incompatible options are refused without emitting an output report.
+
+## Reproduce an unsigned projection
+
+Keep the original bytes and the normalized report separately. A receiving reviewer can recompute and compare the complete projection, including source digest, projected attributes, record order and fragment pointers/digests:
+
+```sh
+predator-verify import scan.sarif --format sarif > scan-import.json
+predator-verify import scan.sarif --format sarif --reproduce scan-import.json
+```
+
+Optionally pin the original digest using `--expect-sha256`. A match emits the independently recomputed projection; changing the raw input, projected attributes, trust label or declared lineage causes refusal (unless the entire report is correspondingly recomputed and accepted without a separately held digest). Equivalent JSON formatting is permitted for the supplied normalized report, but raw file bytes are committed exactly. Reproduction never establishes source provenance, scanner accuracy, signature verification or coverage.
+
+On any machine, avoid network-mounted storage, symlinked parent directories and remote shares when operating offline. The reader refuses explicit URL/UNC paths and non-regular leaf files; lexical checks alone cannot establish a host's network isolation.
 
 ## Supported input shapes
 
@@ -30,7 +51,7 @@ Artifact locations, package IDs and subject names are producer-supplied labels. 
 
 ```js
 import { readFileSync } from 'node:fs';
-import { compareEvidenceImports, importEvidence } from 'aether-predator-verify/adapters';
+import { compareEvidenceImports, importEvidence, reproduceEvidenceImport } from 'aether-predator-verify/adapters';
 
 const current = readFileSync('scan.sarif');
 const earlier = readFileSync('previous.sarif');
@@ -39,6 +60,7 @@ const comparison = compareEvidenceImports(earlier, current, {
   format: 'sarif',
   context: 'same-target-rules-and-scan-options',
 });
+const reproduced = reproduceEvidenceImport(current, readFileSync('scan-import.json'), { format: 'sarif' });
 ```
 
 `importEvidence` accepts a `Uint8Array` (including a Node Buffer) and an explicit `format`. The optional `expectedSha256` is the prefixed lowercase SHA-256 of the raw input. The import result has schema `predator.verify-import/v1` and trust marker `unverified_external_report`. It records the format, input version, byte count, and SHA-256 of the exact file bytes. Each normalized row has `kind`, `id`, `scope`, `attributes`, and `lineage`. Missing ID and scope are represented as null. The output preserves the reader's traversal order.
@@ -47,7 +69,7 @@ Each lineage contains a JSON Pointer and the SHA-256 of the UTF-8 domain `predat
 
 Comparison uses equal format versions and exact keys derived from kind, ID, scope and available producer, base URI label, start position, namespace, artifact, target type, category, package, version, and predicate type. The caller must establish equivalent targets and configuration and supply a context label. The reader does not infer them from file contents. Missing IDs/scopes and signature rows appear under `unmatched`. Duplicate keys are `ambiguous`. Unique matches show equal or changed projected fields. Records that appear on one side are `reported_before_only` or `reported_after_only`; absence may reflect scan scope, filtering, stale inputs, tool errors or changed location.
 
-Input limits are 8 MiB, 64 levels of JSON nesting, 500,000 parsing tokens and 10,000 projected records. The reader also limits individual projected strings to 2,048 UTF-16 units, normalized record output to approximately 16 MiB, decoded DSSE payloads to 4 MiB and decoded signatures to 16 KiB each. Invalid UTF-8, duplicate JSON members, unpaired surrogates, malformed required fields, unsupported versions and exceeded limits are refused. JSON numbers use finite IEEE-754 values with safe integer range for integral values.
+Each raw-input limit is 8 MiB, 64 levels of JSON nesting, 500,000 parsing tokens and 10,000 projected records. Reproduction accepts a normalized report of at most 16 MiB and 2,000,000 parsing tokens; comparison output is limited to 32 MiB. The reader also limits individual projected strings to 2,048 UTF-16 units, normalized record output to approximately 16 MiB, decoded DSSE payloads to 4 MiB and decoded signatures to 16 KiB each. Invalid UTF-8, duplicate JSON members, unpaired surrogates, malformed required fields, unsupported versions and exceeded limits are refused. JSON numbers use finite IEEE-754 values with safe integer range for integral values.
 
 ## Trust and interpretation
 
@@ -55,4 +77,4 @@ The source hash checks integrity against a separately held commitment. A changed
 
 Signature records use `present_unverified`. This package performs structural inspection and does not verify DSSE signatures, artifact bytes, certificate identity, certificate chains, timestamps, or transparency logs. A bundle's own verification material provides no independently established trust. The import schema never enters the producer-signed v1 verification path and carries no coverage baseline or remediation decision.
 
-Run the original synthetic adapter fixtures with `node --test packages/adapters/adapters.test.mjs` from the repository root.
+Run the synthetic adapter and replay fixtures with `node --test packages/adapters/adapters.test.mjs packages/adapters/replay.test.mjs` from the repository root.

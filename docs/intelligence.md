@@ -31,7 +31,7 @@ A matching assessment alias and context carry the meanings assigned by the autho
 
 Pass `--adapter NORMALIZED.json` for a `predator.verify-import/v1` document from a supported adapter. This also works without a signed history. The report includes the declared source digest and bytes, record counts by kind and declared record lineage digests. Its import digest commits to that summary. The original source bytes and record digests remain unsigned declarations in this path. Scope, completeness and freshness are unknown. Adapter records cannot create expected coverage, establish a trend, or enter the signed assertion comparison.
 
-The CLI accepts up to eight sources. The established bounds apply to signed histories. Normalized adapter files are bounded to 16 MiB and 10,000 records each. Reports larger than 32 MiB cause a CLI refusal.
+The CLI accepts up to eight sources. The established bounds apply to signed histories. Normalized adapter files are bounded to 16 MiB, 64 levels of JSON nesting, 2,000,000 parsing tokens and 10,000 records each; malformed UTF-8 or duplicate members are refused. Canonical reports larger than 32 MiB cause a CLI or SDK refusal. The CLI reads explicitly supplied local regular files and refuses URL/UNC paths. Use the raw-source [projection reproduction command](../ADAPTERS.md#reproduce-an-unsigned-projection) when the original bytes accompany a normalized import. The intelligence report itself does not promote a reproduced import to signed trust.
 
 ### JavaScript SDK
 

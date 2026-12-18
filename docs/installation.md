@@ -1,6 +1,6 @@
 # Install Predator Verify offline
 
-The 0.3.0 engineering checkpoint runs on Node.js 22 or later. The CLI has zero runtime dependencies. npm is needed for the local package workflow.
+The 0.3.0 engineering checkpoint runs on Node.js 22 or later. The CLI has zero runtime dependencies. Node alone builds, inspects, checksums and signs a local release. npm is optional unless installing the package or invoking the npm script aliases.
 
 ## Run from a checkout
 
@@ -34,22 +34,25 @@ Exit code `0` means the requested operation completed. In a signed review it est
 From a known checkout, run the release packaging script with an unused output directory and an existing parent.
 
 ```sh
-npm run pack:release -- dist
-npm run release:verify -- dist
+node scripts/release.mjs pack dist
+node scripts/release.mjs verify dist
+node scripts/release.mjs inspect dist
 ```
 
-The packaging script performs two offline npm builds with lifecycle scripts disabled, compares the resulting SHA-256 hashes, and writes `aether-predator-verify-0.3.0.tgz` plus `SHA256SUMS`. Repeat with the same checkout and Node.js/npm versions to compare the tarball checksum. The package is marked private to prevent registry publication.
+The Node-only packaging script reads the declared public package files twice and creates two identical, sorted ustar/gzip archives with fixed file modes, owner IDs, timestamps, and gzip OS metadata. It writes `aether-predator-verify-0.3.0.tgz` plus `SHA256SUMS` only to a new output directory. Repeat from identical source bytes with the same Node.js/zlib version to compare the archive SHA-256. The npm script aliases `npm run pack:release -- dist`, `release:verify`, and `release:inspect` remain available; npm itself is not invoked by the release script. The package is marked private to prevent registry publication.
+
+The verify and inspect commands check the manifest, then inspect the bounded archive without extracting it. They refuse unsafe paths, links, unexpected headers, duplicate/case-colliding paths, missing export targets, and a different package identity or dependencies. The inventory command prints JSON with archive and per-file SHA-256 values. The format deliberately accepts the canonical archives made by this release script, not arbitrary tarball variants (including standard npm-generated packs). This is a structural check, not a software safety verdict: compare with an independently obtained expected checksum or trusted owner key before installation.
 
 Use a separate local npm project to install the archive. Replace the example archive path with the actual absolute path.
 
 ```sh
-npm init --yes
+npm init --yes --offline
 npm install --offline --ignore-scripts --no-audit --no-fund /absolute/path/aether-predator-verify-0.3.0.tgz
 npm exec --offline -- predator-verify --version
 npm exec --offline -- predator-verify demo
 ```
 
-Open `node_modules/aether-predator-verify/web/index.html` directly for the interactive offline interface. The SDK provides the `aether-predator-verify/coverage`, `/adapters`, `/intelligence`, `/passport` and `/trust` subpaths.
+Open `node_modules/aether-predator-verify/web/index.html` directly for the interactive offline interface. The SDK provides the `aether-predator-verify/coverage`, `/adapters`, `/intelligence`, `/passport` `/trust` and `/control-map` subpaths.
 
 ## Verify an optional owner signature
 
@@ -58,13 +61,17 @@ The archive checksum binds the exact package bytes to the supplied manifest. A s
 An owner with an existing Ed25519 PKCS#8 PEM private key can explicitly sign the verified manifest.
 
 ```sh
-npm run release:sign -- dist --key /separate/location/owner.pem
+node scripts/release.mjs sign dist --key /separate/location/owner.pem
 ```
 
 Keep the private key outside the checkout and release directory. Share the archive, `SHA256SUMS` and optional `SHA256SUMS.sig`. Recipients obtain the owner public key from an independent trusted source and run the following command from a checkout of this version before installing the archive.
 
 ```sh
-npm run release:verify -- dist --trusted-key /separate/location/owner.pub.pem
+node scripts/release.mjs verify dist --trusted-key /separate/location/owner.pub.pem
 ```
 
 The release script verifies the checksum of the archive and the detached Ed25519 signature on the manifest. A key must be explicitly provided to check signer identity. Sample assessment keys are ephemeral and are only used in the demo.
+
+## Reproduce the release tests
+
+From a source checkout, run `node --test tests/distribution.test.mjs` for the CLI demo, deterministic package, inventory, malformed archive refusals and ephemeral synthetic signing cases. Run `npm test` separately to include the native npm offline install case. The synthetic test signer is not an official Aether AI LLC release signer, and the package remains unpublished until the release gate is independently met.

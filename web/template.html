@@ -16,7 +16,7 @@
     <div class="offline"><span class="signal" aria-hidden="true"></span> Offline workspace</div>
   </aside>
   <main id="workspace" tabindex="-1">
-    <header class="top"><div id="location">Assessment review</div><button type="button" id="open-import" class="button primary">Import history</button></header>
+    <header class="top"><div id="location">Assessment review</div><div class="top-actions"><button type="button" id="clear-review" class="button">Clear review</button><button type="button" id="open-import" class="button primary" aria-expanded="false" aria-controls="import-panel">Import history</button></div></header>
     <section id="import-panel" class="import-panel" aria-labelledby="import-title" hidden>
       <div class="section-heading"><h2 id="import-title" tabindex="-1">Import a signed history</h2><button type="button" id="close-import" class="button">Close</button></div>
       <p>Choose the transferred history and the site pins and public key you obtained independently.</p>
@@ -29,7 +29,7 @@
         <div class="actions"><button class="button primary" id="verify-import" type="submit">Verify and open</button><button id="sample" class="button" type="button">Open synthetic example</button></div>
       </form>
     </section>
-    <div id="notice" role="status" aria-live="polite" aria-atomic="true"></div>
+    <div id="notice" role="status" aria-live="polite" aria-atomic="true" tabindex="-1"></div>
     <section id="view" aria-labelledby="view-title"></section>
   </main>
 </div>

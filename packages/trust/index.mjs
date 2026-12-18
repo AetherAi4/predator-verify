@@ -178,3 +178,158 @@ export function verifyTrust(options) {
     passport,
   };
 }
+
+// Policy-history advancement: explicit, anchored, contiguous signed versions.
+export const TRUST_POLICY_HISTORY = 'predator.verify-trust-policy-history/v1';
+export const TRUST_ADVANCE_REPORT = 'predator.verify-trust-advance/v1';
+export const MAX_POLICY_VERSIONS = 64;
+export const MAX_POLICY_HISTORY_BYTES = MAX_POLICY_VERSIONS * MAX_POLICY_BYTES + 4096;
+
+// Package retained envelopes without changing their signed representation.
+// This helper is not a verification entry point; the recipient must advance.
+export function createTrustPolicyHistory(policyTexts) {
+  check(Array.isArray(policyTexts) && policyTexts.length >= 1 && policyTexts.length <= MAX_POLICY_VERSIONS,
+    'Invalid trust policy history.');
+  const policies = policyTexts.map(value => {
+    const envelope = parseCanonical(value, MAX_POLICY_BYTES);
+    checkPolicy(checkEnvelope(envelope));
+    return envelope;
+  });
+  return canonical({ schema: TRUST_POLICY_HISTORY, policies });
+}
+
+/**
+ * The first signed policy must be exactly the separately held checkpoint.
+ * All consecutive successors must be included and correctly signed. Only the
+ * final policy need be unexpired at evaluation time. No state is persisted.
+ */
+export function verifyTrustPolicyHistory({ historyText, checkpointText, authorityKeyPem, policyAtMs }) {
+  const local = checkCheckpoint(parseInput(checkpointText, 8192));
+  const authority = publicKey(authorityKeyPem);
+  check(authority.fingerprint === local.authority_key, 'Authority key does not match the local checkpoint.');
+  check(isTime(policyAtMs), 'Invalid policy evaluation time.');
+  const history = parseCanonical(historyText, MAX_POLICY_HISTORY_BYTES);
+  check(hasFields(history, ['schema', 'policies']) && history.schema === TRUST_POLICY_HISTORY &&
+    Array.isArray(history.policies) && history.policies.length >= 1 && history.policies.length <= MAX_POLICY_VERSIONS,
+    'Invalid trust policy history.');
+  let prior = null, priorDigest = null;
+  let firstDigest;
+  // Within the presented, independently anchored chain, do not reuse a retired
+  // key or let an observed revocation be delayed/erased. The site must retain
+  // its earlier chain if it needs continuity before the checkpoint.
+  const remembered = new Map();
+  let visible = new Set();
+  for (const envelope of history.policies) {
+    check(canonical(envelope).length <= MAX_POLICY_BYTES, 'Signed policy exceeds the format limit.');
+    const policy = checkPolicy(checkEnvelope(envelope));
+    check(policy.organization === local.organization && policy.authority_key === authority.fingerprint,
+      'Policy and local checkpoint identify different authorities or organizations.');
+    verifyEnvelope(TRUST_POLICY, envelope, authority.key);
+    const digest = fingerprint(envelope);
+    if (prior === null) {
+      check(policy.version === local.version && digest === local.policy_sha256,
+        'Policy history must start at the exact independently pinned version.');
+      firstDigest = digest;
+    } else {
+      check(policy.version === prior.version + 1 && policy.previous === priorDigest,
+        'Policy history rollback, fork or unverified version gap.');
+      check(policy.published_ms >= prior.published_ms, 'Policy publication time moved backward.');
+    }
+    check(policy.published_ms <= policyAtMs, 'Policy publication is after the supplied evaluation time.');
+    const current = new Set();
+    for (const binding of policy.bindings) {
+      const old = remembered.get(binding.key);
+      if (old) {
+        check(visible.has(binding.key), 'A retired key was reintroduced; use a new key.');
+        check(old.role === binding.role && old.principal === binding.principal, 'A known key was reassigned.');
+        if (old.revoked_ms !== null) check(binding.revoked_ms !== null && binding.revoked_ms <= old.revoked_ms,
+          'An observed key revocation was erased or delayed.');
+      }
+      remembered.set(binding.key, binding);
+      current.add(binding.key);
+    }
+    visible = current;
+    prior = policy;
+    priorDigest = digest;
+  }
+  check(policyAtMs < prior.expires_ms, 'Final policy is not valid at the supplied policy evaluation time.');
+  const checkpoint = { schema: TRUST_CHECKPOINT, organization: prior.organization, authority_key: authority.fingerprint,
+    version: prior.version, policy_sha256: priorDigest };
+  return { schema: TRUST_ADVANCE_REPORT, policy_at_ms: policyAtMs, history_sha256: fingerprint(history),
+    anchor_version: local.version, anchor_policy_sha256: firstDigest, successors_verified: history.policies.length - 1,
+    checkpoint, status: 'anchored_signed_chain_verified',
+    limitation: 'Proposed checkpoint only; no persistence, time source or revocation distribution is assessed.' };
+}
+
+// Separate witness assertion; never evidence of physical disconnection in itself.
+export const WITNESS_PINS = 'predator.verify-witness-pins/v1';
+export const WITNESS_RECEIPT = 'predator.verify-custody-witness/v1';
+export const WITNESS_REPORT = 'predator.verify-witness-review/v1';
+export const MAX_WITNESS_BYTES = 8192;
+
+function bindWitness(options, key) {
+  const pins = parseInput(options.witnessPinsText, MAX_WITNESS_BYTES);
+  check(hasFields(pins, ['schema', 'organization', 'witness', 'witness_key', 'not_before_ms', 'expires_ms', 'revoked_ms']) &&
+    pins.schema === WITNESS_PINS && isId(pins.organization) && isId(pins.witness) &&
+    isDigest(pins.witness_key) && isTime(pins.not_before_ms) && isTime(pins.expires_ms) &&
+    pins.not_before_ms < pins.expires_ms && (pins.revoked_ms === null || isTime(pins.revoked_ms)),
+    'Invalid local witness pins.');
+  const review = verifyTrust(options);
+  check(review.reviewer.status === 'signature_and_binding_verified' &&
+    review.custody.status === 'reviewer_attested_record_matched',
+    'A verified separate reviewer and matched detached custody record are required.');
+  const { policy } = verifyTrustPolicy(options);
+  check(pins.organization === review.organization_binding.organization && pins.witness_key === key.fingerprint,
+    'Witness key or organization does not match independent witness pins.');
+  check(key.fingerprint !== policy.authority_key &&
+    !policy.bindings.some(binding => binding.principal === pins.witness || binding.key === key.fingerprint),
+    'Witness must use a separate principal and key from all bound producers, reviewers and authority key.');
+  const attestation = parseCanonical(options.attestationText, MAX_ATTESTATION_BYTES);
+  return { review, pins, attestation };
+}
+
+function checkStatement(statement, bundle, policyAtMs) {
+  const { review, pins, attestation } = bundle;
+  check(hasFields(statement, ['schema', 'organization', 'witness', 'witness_key', 'witness_pins_sha256',
+    'trust_report_sha256', 'reviewer_attestation_sha256', 'custody_sha256', 'witnessed_ms', 'claim']) &&
+    statement.schema === WITNESS_RECEIPT && statement.organization === pins.organization &&
+    statement.witness === pins.witness && statement.witness_key === pins.witness_key &&
+    statement.witness_pins_sha256 === fingerprint(pins) && statement.trust_report_sha256 === fingerprint(review) &&
+    statement.reviewer_attestation_sha256 === fingerprint(attestation) &&
+    statement.custody_sha256 === review.custody.sha256 && isTime(statement.witnessed_ms) &&
+    review.reviewer.reviewed_ms <= statement.witnessed_ms && statement.witnessed_ms <= policyAtMs &&
+    statement.claim === 'witnessed_disconnected_replay',
+    'Witness receipt does not match the exact independently verified review, custody bytes or time.');
+  check(activeAt(pins, statement.witnessed_ms) && activeAt(pins, policyAtMs),
+    'Witness key is absent, expired or revoked at witness time or policy evaluation time.');
+}
+
+export function createWitnessReceipt(options) {
+  check(options.confirmedWitnessed === true, 'Witness must explicitly confirm personally witnessing the disconnected replay.');
+  const key = signingKey(options.witnessPrivateKeyPem);
+  const bundle = bindWitness(options, key);
+  const { review, pins, attestation } = bundle;
+  const statement = {
+    schema: WITNESS_RECEIPT, organization: pins.organization, witness: pins.witness, witness_key: pins.witness_key,
+    witness_pins_sha256: fingerprint(pins), trust_report_sha256: fingerprint(review),
+    reviewer_attestation_sha256: fingerprint(attestation), custody_sha256: review.custody.sha256,
+    witnessed_ms: options.witnessedMs, claim: 'witnessed_disconnected_replay',
+  };
+  checkStatement(statement, bundle, options.policyAtMs);
+  return canonical(signPayload(WITNESS_RECEIPT, statement, key.key));
+}
+
+export function verifyWitnessReceipt(options) {
+  const key = publicKey(options.witnessKeyPem);
+  const bundle = bindWitness(options, key);
+  const envelope = parseCanonical(options.witnessReceiptText, MAX_WITNESS_BYTES);
+  const statement = checkEnvelope(envelope);
+  checkStatement(statement, bundle, options.policyAtMs);
+  verifyEnvelope(WITNESS_RECEIPT, envelope, key.key);
+  return { schema: WITNESS_REPORT, witness_receipt_sha256: fingerprint(envelope),
+    witness_pins_sha256: fingerprint(bundle.pins), trust_report_sha256: fingerprint(bundle.review),
+    reviewer_attestation_sha256: fingerprint(bundle.attestation), custody_sha256: statement.custody_sha256,
+    witness: { status: 'signature_and_independent_pins_verified', principal: statement.witness,
+      witnessed_ms: statement.witnessed_ms, claimed_event: statement.claim },
+    physical_disconnection: 'not_independently_observed_by_software', trust_review: bundle.review };
+}

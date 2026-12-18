@@ -24,7 +24,7 @@ The command signs and verifies a synthetic history, prints a coverage review, an
 
 The sample public key and pins are generated for the demo. For an operational review, get the trusted producer public key and site pins through a separately authorized channel.
 
-The new modules are a **development checkpoint**. Native Node/npm/Python/browser and independent field qualification are still pending. See [qualification status](docs/qualification/PV-01-08.md) for actual portable harness evidence and outstanding gates.
+**Development checkpoint:** native Windows Node, npm installation, Python and Rust conformance have now run. The v1 signed coverage and receipt contracts remain unchanged. Real browser interaction, cross-platform qualification and independent field trials are not yet complete. See [measured qualification](docs/qualification/roadmap-native-2026-12-18.md).
 
 ## Open the offline browser reviewer
 
@@ -51,6 +51,18 @@ Add `--json` for the canonical machine-readable report or `--html` for a standal
 
 A successful coverage review establishes integrity under the supplied trust inputs. A signed observation remains a producer assertion about the source evidence. Live service health, remediation, custody, and authorization require separate evidence.
 
+## Evidence exchange and team review
+
+- Import supported third-party formats without silently promoting imported assertions to signed evidence.
+- Compare external reports using independently retained digests and reproduce a normalized projection from the original bytes.
+- Transfer signed passports; verify organizational policy history, reviewer attestations and separately signed witness claims against site-held trust.
+- Run the independent [Python](python/README.md) and [Rust](docs/portable-sdk.md) v1 coverage readers. Rust requires an operator-selected local OpenSSL provider.
+- Prepare a synthetic disconnected rehearsal using `node scripts/replay-kit.mjs NEW_DIRECTORY` from a source checkout. The generated records are pending, not witnessed.
+
+## Native baseline
+
+The measured Windows benchmark reached **16,384 observations** with a 356.895 ms median (nine timed calls; synthetic workload, one host). [Reproduce the benchmark](BENCHMARKS.md). The tool verifies producer assertions and comparison context, not live remediation or compliance.
+
 ## Documentation
 
 - [Offline installation and package integrity](docs/installation.md)
@@ -58,11 +70,11 @@ A successful coverage review establishes integrity under the supplied trust inpu
 - [Input adapters](ADAPTERS.md)
 - [Gap analysis and comparison across histories](docs/intelligence.md)
 - [Portable verification passports](docs/passport.md) and [trust tools](docs/trust.md)
-- [Developer SDK](docs/sdk.md) and [Python reader](python/README.md)
+- [Developer SDK](docs/sdk.md), [Python reader](python/README.md) and [independent Rust reader](docs/portable-sdk.md)
 - [Customer-defined control reference mapping](docs/control-mapping.md)
 - [Benchmarks](BENCHMARKS.md)
 - [Contributing](CONTRIBUTING.md), [security policy](SECURITY.md), and [MIT license](LICENSE)
 
-Run `npm test` from the repository root to check the implementation and receipt fixtures. The [qualification record](docs/qualification/PV-01-08.md) identifies completed and outstanding checks. Independent reviewer and disconnected replay trials remain pending for field qualification.
+Run `npm test` from the repository root to check the implementation and receipt fixtures without hosted Actions. The [latest qualification record](docs/qualification/roadmap-native-2026-12-18.md) identifies actual native results and remaining gates. Independent reviewer and disconnected replay trials remain pending for field qualification.
 
 Maintained by Aether AI LLC.

@@ -3,6 +3,8 @@
 export const MAX_INPUT_BYTES = 8 * 1024 * 1024;
 const MAX_DEPTH = 64;
 const MAX_TOKENS = 500_000;
+export const MAX_NORMALIZED_BYTES = 16 * 1024 * 1024;
+const MAX_NORMALIZED_TOKENS = 2_000_000;
 
 export class ImportError extends Error {
   constructor(message) {
@@ -17,8 +19,10 @@ export function requireInput(condition, description) {
 
 // Scan before accepting a tree so duplicate names never get overwritten.
 // JSON.parse is used only for an individual string's escape semantics.
-export function parseStrictJson(bytes) {
-  requireInput(bytes.byteLength > 0 && bytes.byteLength <= MAX_INPUT_BYTES,
+export function parseStrictJson(bytes, { normalized = false } = {}) {
+  const maxBytes = normalized ? MAX_NORMALIZED_BYTES : MAX_INPUT_BYTES;
+  const maxTokens = normalized ? MAX_NORMALIZED_TOKENS : MAX_TOKENS;
+  requireInput(bytes instanceof Uint8Array && bytes.byteLength > 0 && bytes.byteLength <= maxBytes,
     'JSON input is empty or exceeds the byte limit.');
   let input;
   try {
@@ -40,7 +44,7 @@ export function parseStrictJson(bytes) {
   }
 
   function readString() {
-    requireInput(++tokens <= MAX_TOKENS, 'JSON token limit exceeded.');
+    requireInput(++tokens <= maxTokens, 'JSON token limit exceeded.');
     const start = index;
     requireInput(input[index++] === '"', 'Expected a JSON member name.');
     while (input[index] !== '"') {
@@ -84,7 +88,7 @@ export function parseStrictJson(bytes) {
   }
 
   function readValue(depth) {
-    requireInput(depth <= MAX_DEPTH && ++tokens <= MAX_TOKENS,
+    requireInput(depth <= MAX_DEPTH && ++tokens <= maxTokens,
       'JSON nesting or token limit exceeded.');
     skipSpace();
     const first = input[index];

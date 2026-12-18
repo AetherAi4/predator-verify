@@ -36,3 +36,10 @@ If you try the demo, I’d like to hear whether the report makes the next eviden
 4. Show what remains unknown and the next evidence request. The demo includes sample trust files. For an operational review, obtain the trusted key and pins through a separately authorized channel.
 
 Use the included synthetic inputs for public walkthroughs and captures.
+
+## Launch only after qualification
+
+- Publish a tagged release and reproducible archive/checksum only after the native installation and field gates are recorded. Never describe the package as officially signed unless the authorized release key and independent verification are actually documented.
+- Link the current versioned release and qualification record from the README. Until then, describe the repository as a development checkpoint, not a production-certified security product.
+- Ask users of genuinely relevant formats (SARIF, SBOMs and offline assessment exports) for specific compatibility reports and invite contributors to test their own synthetic cases. Avoid mass tagging, reciprocal stars, or exaggerated benchmark/security claims.
+- Record weekly unique visitors, clones, external contributors and completed integrations in the repository traffic worksheet. Report actual counts and dates, distinguishing GitHub traffic from meaningful product usage; do not represent roadmap targets as current adoption.

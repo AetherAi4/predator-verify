@@ -10,3 +10,13 @@ main{min-width:0;width:100%;max-width:1440px;padding:0 min(4vw,52px) 50px;margin
 @media(max-width:920px){.shell{grid-template-columns:184px minmax(0,1fr)}.sidebar{padding-inline:12px}.hero{align-items:start}.trust-strip{align-items:start}.trust-strip div{min-width:max-content}}
 @media(max-width:690px){.shell{display:block}.sidebar{position:static;min-height:0;padding:12px 16px;border-right:0;border-bottom:1px solid var(--line)}.brand{padding:0}.sidebar nav{display:flex;flex-wrap:wrap;gap:2px;margin-top:12px}.nav-button{width:auto;min-height:39px;padding:5px 8px;gap:3px;font-size:.78rem}.offline{display:none}main{padding:0 15px 30px}.top{min-height:58px}.hero{display:block;padding:21px 0 17px}.hero>.tag{margin-top:10px}.trust-strip{display:block}.trust-strip p{margin-top:6px}.metrics{gap:6px}.metric{padding:9px}.metric strong{font-size:1.55rem}.fact-grid{grid-template-columns:1fr;gap:8px}.table-frame{margin-bottom:8px}.table-frame table{min-width:455px}}
 @media(prefers-contrast:more){:root{--line:#7b8e83;--muted:#33473e}.tag{border-color:currentColor}}
+
+
+/* Keep persistent trust and review controls readable at small viewport sizes. */
+.top-actions{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
+#view>.trust-strip{margin-bottom:15px}
+#view-title:focus-visible,#notice:focus-visible{outline:3px solid var(--focus);outline-offset:4px}
+.notice.success{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden;white-space:nowrap;padding:0;margin:0;border:0}
+.pager{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;margin:0 0 10px}
+.pager button:disabled{opacity:.48;cursor:default}
+@media(max-width:440px){.top{align-items:flex-start;padding:10px 0;flex-direction:column}.top-actions{justify-content:flex-start}.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.controls{align-items:stretch;flex-direction:column}.controls input{min-width:0}.controls .button{align-self:flex-start}.trust-strip div{min-width:0}.sidebar nav{gap:4px}.nav-button{min-height:42px}}

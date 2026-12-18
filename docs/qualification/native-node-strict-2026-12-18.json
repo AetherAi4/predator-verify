@@ -1,0 +1,88 @@
+{
+  "schema": "predator.verify-qualification/v1",
+  "started_by": "local runner",
+  "node": "v24.18.0",
+  "platform": "win32",
+  "architecture": "x64",
+  "strict": true,
+  "test_files": [
+    "packages/adapters/adapters.test.mjs",
+    "packages/adapters/replay.test.mjs",
+    "packages/coverage/coverage.test.mjs",
+    "packages/intelligence/intelligence.test.mjs",
+    "packages/trust/control-map.test.mjs",
+    "packages/trust/trust.test.mjs",
+    "scripts/replay-kit.test.mjs",
+    "tests/conformance.test.mjs",
+    "tests/distribution.test.mjs",
+    "web/browser.test.mjs",
+    "web/ui.test.mjs"
+  ],
+  "commands": [
+    {
+      "argv": [
+        "node",
+        "web/build.mjs",
+        "--check"
+      ],
+      "status": 0,
+      "signal": null,
+      "error": null,
+      "duration_ms": 117,
+      "stdout_sha256": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_sha256": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "tap": null,
+      "passed": true
+    },
+    {
+      "argv": [
+        "node",
+        "--test",
+        "--test-reporter=tap",
+        "packages/adapters/adapters.test.mjs",
+        "packages/adapters/replay.test.mjs",
+        "packages/coverage/coverage.test.mjs",
+        "packages/intelligence/intelligence.test.mjs",
+        "packages/trust/control-map.test.mjs",
+        "packages/trust/trust.test.mjs",
+        "scripts/replay-kit.test.mjs",
+        "tests/conformance.test.mjs",
+        "tests/distribution.test.mjs",
+        "web/browser.test.mjs",
+        "web/ui.test.mjs"
+      ],
+      "status": 0,
+      "signal": null,
+      "error": null,
+      "duration_ms": 41980,
+      "stdout_sha256": "sha256:ae8621ca41c43e0aecd946e3ec9ec2424191fff3ac98cb2302ccab29a6c7b4a7",
+      "stderr_sha256": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "tap": {
+        "tests": 73,
+        "pass": 73,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0,
+        "todo": 0
+      },
+      "passed": true
+    },
+    {
+      "argv": [
+        "node",
+        "packages/predator-verify.mjs",
+        "fixtures"
+      ],
+      "status": 0,
+      "signal": null,
+      "error": null,
+      "duration_ms": 215,
+      "stdout_sha256": "sha256:766039d66fbe3281f8e878c9a785f216b51a705e7e96a95a30f3e8b551c8804f",
+      "stderr_sha256": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "tap": null,
+      "passed": true
+    }
+  ],
+  "passed": true,
+  "limitations": "Local runner output; attach separately verified source revision and test logs. No field, witness, compliance or hosted-CI assertion."
+}

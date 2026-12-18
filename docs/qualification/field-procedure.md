@@ -16,6 +16,9 @@ Recruit five actual first-time readers unfamiliar with the demo and answer key. 
 
 ## T9 — disconnected independent replay
 
+To prepare a **synthetic rehearsal**, run `node scripts/replay-kit.mjs NEW_DIRECTORY` from the qualified source checkout. It creates separate `transfer/`, `site-trust/` and `reviewer-only/` directories with a valid history, deliberately altered signature, pinned trust inputs, expected digest and blank field record. Keep site trust and the reviewer answer separate from the transfer. The kit uses the public signed sample; its own outputs do not establish independent trust or witnessing. Use actual separately approved site custody and record both outcomes. Never expose private site keys in the kit.
+
+
 Use two separately administered disconnected machines, separate actual operators and an actual witness. Pre-stage the same qualified source/runtime by approved media. Establish and retain key, site pins, policy checkpoint and selected baseline separately through the site trust process. Use an authorized synthetic history/passport. Each independently runs the actual CLI, records output/digest and exits, and runs an altered-copy negative case with unchanged trust. Record the actual offline check, witness and evidence custody separately; compare exact canonical bytes and digest. A second process on the same host and matching digests are not independent custody.
 
 | Record | Operator A | Reviewer B |

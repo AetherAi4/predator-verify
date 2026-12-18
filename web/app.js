@@ -21,6 +21,7 @@ let active = 'Overview';
 let session = null;
 let busy = false;
 let search = '';
+const PAGE_SIZE = 40;
 
 function element(tag, content, className) {
   const node = document.createElement(tag);
@@ -93,16 +94,31 @@ function finding(row) {
       statusTag(row.change)),
     dataList([['Observed fact', row.fact], ['Unknown condition', row.gap], ['Next request', row.request]], 'fact-grid'));
 }
-function overview({report}) {
-  const rows = [...report.rows].sort((a, b) => Number(Boolean(a.latest)) - Number(Boolean(b.latest)));
-  const banner = group('div', 'trust-strip',
+// Ordering is a review convenience, not an independent severity or remediation judgment.
+function reviewPriority(row) {
+  if (row.membership === 'missing') return 0;
+  if (!row.latest) return 1;
+  if (row.latest.status === 'different') return 2;
+  if (['incomplete', 'context_changed'].includes(row.change)) return 3;
+  if (['expired', 'cached', 'unknown'].includes(row.latest.status)) return 4;
+  if (['no_new_evidence', 'previous_expired', 'previous_cached', 'previous_unknown'].includes(row.change)) return 5;
+  if (row.membership === 'additional') return 6;
+  return 7;
+}
+function integrityStrip() {
+  return group('div', 'trust-strip',
     group('div', '', element('strong', 'Integrity verified'), tag('Custody not assessed', 'dark')),
-    element('p', 'Producer signatures, chain links and supplied pins matched.'));
+    element('p', 'Producer signatures, chain links and supplied pins matched. Original evidence and repair are not independently verified.'));
+}
+function overview({report}) {
+  const rows = [...report.rows].sort((a, b) => reviewPriority(a) - reviewPriority(b));
+  const banner = integrityStrip();
   const highlights = group('div', 'card-list', ...rows.slice(0, 3).map(finding));
   return [
     heading(report.assessment, (report.complete ? 'Complete' : 'Incomplete') + ' supplied assessment · Review cutoff ' +
       date(report.cutoff_ms), 'Assessment overview'), banner, metrics(report),
-    titleBar('Review findings', button('View all findings', () => navigate('Findings'))),
+    titleBar('Review priorities', button('View all findings', () => navigate('Findings'))),
+    element('p', 'Missing, differing and non-current evidence appears first. This order is not a security severity rating.', 'results'),
     rows.length ? highlights : blank('This assessment contains no check or asset pairs.'),
     element('p', report.limitation, 'footer-note'),
   ];
@@ -140,20 +156,44 @@ function filtered(report, field, caption, display) {
   select.firstChild.value = '';
   const results = element('div', undefined, 'results');
   results.setAttribute('role', 'status');
+  results.setAttribute('aria-atomic', 'true');
   const list = element('div');
+  const reset = button('Clear filters', () => {
+    input.value = '';
+    select.value = '';
+    page = 0;
+    refresh();
+    input.focus();
+  });
+  let page = 0;
+  const previous = button('Previous page', () => { page--; refresh(); if (previous.disabled) next.focus(); });
+  const next = button('Next page', () => { page++; refresh(); if (next.disabled) previous.focus(); });
+  const pager = group('div', 'pager', previous, next);
+  pager.setAttribute('role', 'group');
+  pager.setAttribute('aria-label', 'Result pages');
   function refresh() {
     search = input.value;
     const query = search.trim().toLowerCase();
     const rows = report.rows.filter(row => rowTitle(row).toLowerCase().includes(query) &&
       (!select.value || select.value === row[field]));
-    results.textContent = rows.length + ' of ' + report.rows.length + ' check and asset pairs';
-    list.replaceChildren(rows.length ? display(rows) : blank('No checks match these filters.'));
+    const pages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
+    page = Math.min(Math.max(0, page), pages - 1);
+    const start = page * PAGE_SIZE;
+    const visible = rows.slice(start, start + PAGE_SIZE);
+    results.textContent = rows.length
+      ? 'Showing ' + (start + 1) + '–' + (start + visible.length) + ' of ' + rows.length + ' matching pairs (' + report.rows.length + ' total). Page ' + (page + 1) + ' of ' + pages + '.'
+      : 'Showing 0 of ' + report.rows.length + ' check and asset pairs.';
+    previous.disabled = page === 0;
+    next.disabled = page === pages - 1;
+    pager.hidden = pages < 2;
+    list.replaceChildren(rows.length ? display(visible) : blank('No checks match these filters.'));
   }
-  input.addEventListener('input', refresh);
-  select.addEventListener('change', refresh);
+  function resetPage() { page = 0; refresh(); }
+  input.addEventListener('input', resetPage);
+  select.addEventListener('change', resetPage);
   refresh();
   return [group('div', 'controls', group('label', '', 'Find checks', input),
-    group('label', '', 'Filter', select)), results, list];
+    group('label', '', 'Filter', select), reset), results, pager, list];
 }
 function details(label, ...children) {
   return group('details', 'detail', element('summary', label), ...children);
@@ -235,13 +275,18 @@ function render() {
     if (node.dataset.view === active) node.setAttribute('aria-current', 'page');
     else node.removeAttribute('aria-current');
   }
+  view.setAttribute('aria-busy', String(busy));
+  byId('clear-review').disabled = busy;
+  byId('open-import').disabled = busy;
   if (!session) {
     view.replaceChildren(heading(active, 'Review a signed assessment history offline.'),
-      blank(busy ? 'Verifying the assessment, pins, and key…' : 'Import a signed assessment history to use this view.'));
+      blank(busy ? 'Verifying the assessment, pins, and key…' : 'Import a signed assessment history to use this view.'),
+      ...(!busy ? [group('div', 'actions', button('Import history', () => showImport(true), 'primary'),
+        button('Open synthetic example', () => openDemo()))] : []));
     return;
   }
   if (active === 'Overview') view.replaceChildren(...overview(session));
-  else view.replaceChildren(heading(active, titles[active], session.report.assessment), ...screens[active](session));
+  else view.replaceChildren(heading(active, titles[active], session.report.assessment), integrityStrip(), ...screens[active](session));
 }
 function navigate(name, focus = true) {
   active = name;
@@ -255,7 +300,20 @@ function notice(text, level) {
 }
 function showImport(show) {
   importPanel.hidden = !show;
+  byId('open-import').setAttribute('aria-expanded', String(show));
   (show ? byId('import-title') : byId('open-import')).focus();
+}
+function clearReview() {
+  if (busy) return;
+  session = null;
+  search = '';
+  active = 'Overview';
+  form.reset();
+  importPanel.hidden = true;
+  byId('open-import').setAttribute('aria-expanded', 'false');
+  notice('Local review cleared. Previously downloaded files are not deleted.', 'progress');
+  render();
+  byId('view-title').focus();
 }
 async function readFile(id, max) {
   const file = byId(id).files[0];
@@ -265,7 +323,7 @@ async function readFile(id, max) {
 async function openReview(read, synthetic, focus) {
   if (busy) return;
   busy = true;
-  for (const id of ['verify-import', 'sample']) byId(id).disabled = true;
+  for (const id of ['verify-import', 'sample', 'close-import']) byId(id).disabled = true;
   session = null;
   search = '';
   notice('Verifying locally…', 'progress');
@@ -274,19 +332,23 @@ async function openReview(read, synthetic, focus) {
     const {report, timeline} = await verifyHistory(...await read());
     const body = canonical(report);
     require(utf8.encode(body).length <= MAX_BYTES, 'The resulting review exceeds the report size limit.');
-    session = {report, timeline, body, synthetic, checksum: await fingerprint(report)};
+    const checksum = await fingerprint(report);
+    session = {report, timeline, body, synthetic, checksum};
     form.reset();
     importPanel.hidden = true;
-    notice('', '');
-    navigate('Overview', focus);
+    byId('open-import').setAttribute('aria-expanded', 'false');
+    notice('Integrity verified locally. Custody not assessed.', 'success');
+    active = 'Overview';
   } catch (error) {
+    session = null;
     notice('Verification refused. ' + error.message, 'error');
     importPanel.hidden = false;
-    render();
+    byId('open-import').setAttribute('aria-expanded', 'true');
   } finally {
     busy = false;
-    for (const id of ['verify-import', 'sample']) byId(id).disabled = false;
-    if (!session) render();
+    for (const id of ['verify-import', 'sample', 'close-import']) byId(id).disabled = false;
+    render();
+    if (focus) (session ? byId('view-title') : byId('notice')).focus();
   }
 }
 function openDemo(focus = true) {
@@ -303,6 +365,10 @@ for (const [name, icon] of views) {
 }
 byId('open-import').addEventListener('click', () => showImport(true));
 byId('close-import').addEventListener('click', () => showImport(false));
+byId('clear-review').addEventListener('click', clearReview);
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && !busy && !importPanel.hidden) showImport(false);
+});
 byId('sample').addEventListener('click', () => openDemo());
 form.addEventListener('submit', event => {
   event.preventDefault();

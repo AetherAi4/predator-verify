@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: MIT
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { generateKeyPairSync } from 'node:crypto';
+import { createHash, generateKeyPairSync } from 'node:crypto';
+import { gzipSync, gunzipSync } from 'node:zlib';
 import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, readdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -128,39 +129,37 @@ test('CLI reports the package version and keeps legacy help and receipts availab
   status(node([cli, 'receipt']), 2);
 });
 
-test('repeated packaging, offline npm install, installed CLI and explicit owner signature', {
-  skip: process.env.npm_execpath ? false : 'Run npm test to exercise local npm packaging.',
-  timeout: 90000,
-}, t => {
+const archiveName = packageMetadata.name + '-' + packageMetadata.version + '.tgz';
+const hash = bytes => createHash('sha256').update(bytes).digest('hex');
+
+test('Node-only repeated packaging, deterministic inventory and synthetic owner signature', { timeout: 180000 }, t => {
   const directory = scratch(t);
   const output = join(directory, 'release');
-  const npm = process.env.npm_execpath;
+  const another = join(directory, 'second-release');
   status(node([release, 'pack', output], { timeout: 60000 }));
-
-  const archive = join(output, packageMetadata.name + '-' + packageMetadata.version + '.tgz');
+  status(node([release, 'pack', another], { timeout: 60000 }));
+  const archive = join(output, archiveName);
   assert.ok(existsSync(archive));
+  assert.deepEqual(readFileSync(archive), readFileSync(join(another, archiveName)));
+  const sums = readFileSync(join(output, 'SHA256SUMS'), 'utf8');
+  assert.equal(sums, hash(readFileSync(archive)) + '  ' + archiveName + '\n');
+  status(node([release, 'pack', output]), 1);
+  assert.equal(readFileSync(join(output, 'SHA256SUMS'), 'utf8'), sums);
   assert.equal(existsSync(join(output, 'SHA256SUMS.sig')), false);
   status(node([release, 'verify', output]));
   status(node([release, 'sign', output]), 2);
+  const inventory = node([release, 'inspect', output]);
+  status(inventory);
+  const parsed = JSON.parse(inventory.stdout);
+  assert.equal(parsed.schema, 'predator-verify-release-inventory/v1');
+  assert.equal(parsed.sha256, hash(readFileSync(archive)));
+  assert.equal(parsed.package, packageMetadata.name);
+  assert.equal(parsed.version, packageMetadata.version);
+  assert.equal(parsed.files.find(item => item.path === 'packages/coverage/cli.mjs').sha256, hash(readFileSync(cli)));
+  assert.ok(parsed.files.some(item => item.path === 'web/index.html'));
+  assert.ok(parsed.files.every(item => /^[a-f0-9]{64}$/u.test(item.sha256)));
 
-  const installation = join(directory, 'install');
-  mkdirSync(installation);
-  const npmOptions = { cwd: installation };
-  const cache = join(directory, 'empty-npm-cache');
-  status(node([npm, 'init', '--yes', '--offline'], npmOptions));
-  status(node([npm, 'install', '--offline', '--ignore-scripts', '--no-audit', '--no-fund', '--no-package-lock',
-    '--cache', cache, archive], npmOptions));
-  const installedDemo = join(directory, 'installed-demo');
-  status(node([npm, 'exec', '--offline', '--cache', cache, '--', 'predator-verify', 'demo', installedDemo], npmOptions));
-  assert.ok(existsSync(join(installedDemo, 'report.html')));
-  for (const command of ['import', 'analyze', 'passport', 'trust']) {
-    status(node([npm, 'exec', '--offline', '--cache', cache, '--', 'predator-verify', command, '--help'], npmOptions));
-  }
-  status(node(['--input-type=module', '--eval',
-    'for (const name of ["coverage", "adapters", "intelligence", "passport", "trust"]) await import("aether-predator-verify/" + name);'],
-  npmOptions));
-  assert.ok(existsSync(join(installation, 'node_modules', packageMetadata.name, 'web', 'index.html')));
-
+  // Both keys exist only in this temporary synthetic test.
   const { publicKey, privateKey } = generateKeyPairSync('ed25519');
   const ownerKey = join(directory, 'owner.pem');
   const ownerPublic = join(directory, 'owner.pub.pem');
@@ -176,4 +175,98 @@ test('repeated packaging, offline npm install, installed CLI and explicit owner 
   appendFileSync(archive, 'tamper');
   status(node([release, 'verify', output]), 1);
   status(node([release, 'verify', output, '--trusted-key', ownerPublic]), 1);
+  status(node([release, 'inspect', output]), 1);
+});
+
+test('release parser refuses malformed tar contents even with a new matching unsigned checksum', { timeout: 90000 }, t => {
+  const directory = scratch(t);
+  const output = join(directory, 'release');
+  status(node([release, 'pack', output], { timeout: 60000 }));
+  const raw = gunzipSync(readFileSync(join(output, archiveName)));
+  const headerChecksum = header => {
+    header.fill(0x20, 148, 156);
+    const sum = header.reduce((total, byte) => total + byte, 0);
+    header.write(sum.toString(8).padStart(6, '0') + '\0 ', 148, 8, 'ascii');
+  };
+  for (const [label, mutate] of [
+    ['traversal', tar => {
+      const header = tar.subarray(0, 512);
+      header.fill(0, 0, 100);
+      header.write('package/../outside.txt', 0, 'ascii');
+      headerChecksum(header);
+    }],
+    ['absolute', tar => {
+      const header = tar.subarray(0, 512);
+      header.fill(0, 0, 100);
+      header.write('/outside.txt', 0, 'ascii');
+      headerChecksum(header);
+    }],
+    ['symlink', tar => {
+      const header = tar.subarray(0, 512);
+      header[156] = 0x32;
+      header.write('outside.txt', 157, 'ascii');
+      headerChecksum(header);
+    }],
+    ['truncated', tar => tar.fill(1, tar.length - 512)],
+    ['metadata', tar => {
+      const old = Buffer.from('"private": true');
+      const replacement = Buffer.from('"private":false');
+      assert.equal(old.length, replacement.length);
+      let position = 0;
+      let found = false;
+      while (position < tar.length - 1024) {
+        const header = tar.subarray(position, position + 512);
+        const path = header.subarray(0, 100).toString('ascii').split('\0')[0];
+        const size = Number.parseInt(header.subarray(124, 135).toString('ascii'), 8);
+        const content = tar.subarray(position + 512, position + 512 + size);
+        if (path === 'package/package.json') {
+          const at = content.indexOf(old);
+          assert.ok(at > 0);
+          replacement.copy(content, at);
+          found = true;
+          break;
+        }
+        position += 512 + Math.ceil(size / 512) * 512;
+      }
+      assert.ok(found);
+    }],
+  ]) {
+    const tampered = Buffer.from(raw);
+    mutate(tampered);
+    const compressed = gzipSync(tampered);
+    const target = join(directory, label);
+    mkdirSync(target);
+    writeFileSync(join(target, archiveName), compressed);
+    writeFileSync(join(target, 'SHA256SUMS'), hash(compressed) + '  ' + archiveName + '\n');
+    status(node([release, 'verify', target]), 1);
+    status(node([release, 'inspect', target]), 1);
+  }
+});
+
+test('offline npm installation executes the installed CLI, exports and offline viewer', {
+  skip: process.env.npm_execpath ? false : 'Use npm test to exercise native npm installation; Node-only release checks run separately.',
+  timeout: 600000,
+}, t => {
+  const directory = scratch(t);
+  const output = join(directory, 'release');
+  const npm = process.env.npm_execpath;
+  status(node([release, 'pack', output], { timeout: 60000 }));
+  const archive = join(output, archiveName);
+  const installation = join(directory, 'install');
+  mkdirSync(installation);
+  const npmOptions = { cwd: installation, timeout: 180000 };
+  const cache = join(directory, 'empty-npm-cache');
+  status(node([npm, 'init', '--yes', '--offline'], npmOptions));
+  status(node([npm, 'install', '--offline', '--ignore-scripts', '--no-audit', '--no-fund', '--no-package-lock',
+    '--cache', cache, archive], npmOptions));
+  const installedDemo = join(directory, 'installed-demo');
+  status(node([npm, 'exec', '--offline', '--cache', cache, '--', 'predator-verify', 'demo', installedDemo], npmOptions));
+  assert.ok(existsSync(join(installedDemo, 'report.html')));
+  for (const command of ['import', 'analyze', 'passport', 'trust']) {
+    status(node([npm, 'exec', '--offline', '--cache', cache, '--', 'predator-verify', command, '--help'], npmOptions));
+  }
+  status(node(['--input-type=module', '--eval',
+    'for (const name of ["coverage", "adapters", "intelligence", "passport", "trust", "control-map"]) await import("aether-predator-verify/" + name);'],
+  npmOptions));
+  assert.ok(existsSync(join(installation, 'node_modules', packageMetadata.name, 'web', 'index.html')));
 });
