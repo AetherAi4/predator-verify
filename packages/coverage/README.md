@@ -15,7 +15,7 @@ node packages/coverage/cli.mjs fixtures
 node --test packages/coverage/coverage.test.mjs
 ```
 
-Open review.html locally. It is a **static CLI-generated report**, not a browser signature verifier; recompute the report using the CLI and separately held trust files. Existing receipt verification commands still run via the same CLI; standalone legacy Python/browser/Node receipt tools remain available from [Predator](https://github.com/AetherAi4/Predator/tree/main/packages). Coverage v1 uses the Node CLI and SDK; Python and the interactive receipt browser are not yet coverage parsers.
+Open review.html locally. It is a **static CLI-generated report**, not a browser signature verifier; recompute the report using the CLI and separately held trust files. Existing receipt verification commands still run via the same CLI; standalone legacy Python/browser/Node receipt tools remain available from [Predator](https://github.com/AetherAi4/Predator/tree/main/packages). Coverage v1 also has a new native Python implementation and self-contained browser reviewer in this repository. See [Python](../../python/README.md) and [browser](../../docs/browser.md). Their native conformance checks are tracked in the [qualification record](../../docs/qualification/PV-01-08.md).
 
 The demo intentionally shows three expected check/asset pairs, two present, one missing twice and one additional. A cached observation and a changed-to-matching observation remain distinct. No missing result is counted as remediation. The generated test key is ephemeral and never written; the colocated demo trust is not site custody.
 

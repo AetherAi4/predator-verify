@@ -1,0 +1,723 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-BNHY/P3Mn29OSBkWarcjCi493JE3/M0rk3me18A4JrY='; style-src 'sha256-xGfbar5vAdnMSxTG8vmSZ/Ize+LX5N9V/dj38fZ+F9M='; base-uri 'none'; form-action 'none'; frame-src 'none'; object-src 'none'; connect-src 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Predator Verify · Assessment review</title>
+<style>:root{color-scheme:light;--bg:#f5f6f3;--paper:#fff;--ink:#182421;--muted:#53625b;--line:#daded7;--green:#14634f;--forest:#142d26;--soft:#e4eee6;--warn:#874014;--focus:#1c6bb5;--mono:"Cascadia Mono","Courier New",monospace;font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink)}button,input,select{font:inherit}button{cursor:pointer}button:disabled{cursor:wait;opacity:.62}button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible,a:focus-visible{outline:3px solid var(--focus);outline-offset:3px}h1,h2,h3,p{margin:0}h1{font-size:clamp(2.05rem,5vw,3.45rem);line-height:1.05;letter-spacing:-.055em}h2{font-size:1.2rem;letter-spacing:-.025em}h3{font-size:1.08rem;line-height:1.3}p{max-width:74ch}small{font-size:.8rem}code,pre,.mono{font-family:var(--mono);overflow-wrap:anywhere}pre{white-space:pre-wrap;margin:10px 0 0;font-size:.79rem}a{color:var(--green)}[hidden]{display:none!important}.skip{position:absolute;left:.8rem;top:.8rem;z-index:2;transform:translateY(-200%);background:var(--paper);padding:.7rem}.skip:focus{transform:none}
+.shell{display:grid;grid-template-columns:238px minmax(0,1fr);min-height:100vh}.sidebar{position:sticky;top:0;align-self:start;min-height:100vh;padding:30px 18px;display:flex;flex-direction:column;background:#ecf0e9;border-right:1px solid var(--line)}.brand{display:flex;gap:11px;align-items:center;padding-left:9px;font-weight:750;letter-spacing:-.025em}.brand small{display:block;color:var(--muted);font-size:.73rem;font-weight:550;letter-spacing:.02em}.mark{display:grid;place-items:center;width:35px;height:35px;border-radius:8px;background:var(--forest);color:#aee3bc;font-size:17px}.sidebar nav{display:grid;gap:4px;margin-top:42px}.nav-button{display:flex;align-items:center;gap:12px;background:transparent;border:1px solid transparent;width:100%;text-align:left;padding:.57rem .72rem;color:var(--muted);border-radius:7px;font-size:.9rem}.nav-button:hover{background:#e4eae1}.nav-button[aria-current=page]{background:#dae7db;color:var(--forest);border-color:#cadbcd;font-weight:750}.icon{display:inline-block;width:1.2rem;font-size:1.02rem;text-align:center}.offline{font-size:.76rem;letter-spacing:.02em;margin-top:auto;padding:28px 10px 0;color:var(--muted);display:flex;align-items:center;gap:8px}.signal{height:7px;width:7px;border-radius:50%;background:#3a8b62}
+main{min-width:0;width:100%;max-width:1440px;padding:0 min(4vw,52px) 50px;margin:auto}.top{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:77px;border-bottom:1px solid var(--line);color:var(--muted);font-size:.87rem}.button{display:inline-flex;align-items:center;justify-content:center;gap:.4rem;min-height:39px;padding:.44rem .77rem;border:1px solid #ccd6ce;border-radius:6px;background:var(--paper);color:var(--forest);font-size:.87rem;font-weight:700;text-align:center}.button:hover{background:var(--soft)}.button.primary{border-color:var(--forest);background:var(--forest);color:white}.button.primary:hover{background:#244d40}.import-panel{padding:18px;border-bottom:1px solid var(--line);background:var(--paper)}.import-panel p{color:var(--muted);margin:.5rem 0 1rem}.file-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:15px}.file-grid label{font-weight:650;font-size:.88rem;min-width:0}.file-grid small{display:block;font-weight:470;color:var(--muted);margin:2px 0 7px}input[type=file]{display:block;width:100%;font-size:.77rem;color:var(--muted)}.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:18px}.notice{margin-top:19px;padding:.65rem .85rem;border:1px solid var(--line);background:var(--paper);border-radius:6px;font-size:.88rem}.notice.error{color:#812c22;background:#fff2ef;border-color:#e7b8af}.notice.progress{color:var(--green)}
+.hero{display:flex;justify-content:space-between;align-items:end;gap:24px;padding:34px 0 25px}.hero-main{min-width:0;overflow-wrap:anywhere}.hero-main>p{color:var(--muted);margin-top:.6rem}.eyebrow{color:var(--green);font-size:.74rem;font-weight:800;text-transform:uppercase;letter-spacing:.1em;margin-bottom:.55rem}.tag{display:inline-block;width:fit-content;background:var(--soft);border:1px solid #cdded2;color:#1d5847;border-radius:4px;padding:.18rem .47rem;font-size:.72rem;font-weight:750;line-height:1.3}.tag.warn{background:#f9ecdf;border-color:#ecd9c5;color:var(--warn)}.tag.neutral{background:#eef0ec;border-color:#dce0d9;color:#46534c}.tag.dark{background:#294e40;color:#c8efcf;border-color:#436a55}
+.trust-strip{display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--forest);color:#f2f8f2;border-radius:8px;padding:14px 17px}.trust-strip div{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.trust-strip p{font-size:.83rem;color:#d5e6dc}.metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:13px 0 22px}.metric,.card{min-width:0;background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:15px 17px}.metric span{display:block;color:var(--muted);font-size:.79rem;font-weight:650;overflow-wrap:anywhere}.metric strong{display:block;font-size:1.95rem;letter-spacing:-.06em;line-height:1.16;margin-top:.16rem;font-weight:720}.metric.warn strong{color:var(--warn)}
+.section-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}.card-list{display:grid;gap:9px}.card-header{display:flex;justify-content:space-between;align-items:flex-start;gap:7px;flex-wrap:wrap;margin-bottom:10px}.card-header p{font-size:.82rem;color:var(--muted);margin-top:2px}.fact-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:0}.fact-grid div{border-left:2px solid #dce5dc;padding-left:.63rem}.fact-grid dt,.data-list dt{font-size:.73rem;font-weight:760;color:var(--green);margin:0 0 .22rem}.fact-grid dd,.data-list dd{margin:0;font-size:.85rem}.card dd,.card h3{overflow-wrap:anywhere}.priority{border-left:3px solid #b17338}.detail{border-top:1px solid var(--line);padding-top:8px;margin-top:10px}.detail summary{cursor:pointer;font-size:.86rem;font-weight:700;color:var(--green)}.muted{color:var(--muted)}.spaced{margin-top:15px}
+.controls{display:flex;align-items:end;flex-wrap:wrap;gap:10px;margin-bottom:10px}.controls label{font-weight:650;font-size:.83rem;min-width:0}.controls input,.controls select{display:block;margin-top:4px;width:100%;min-height:38px;background:var(--paper);border:1px solid #bfcac1;border-radius:6px;padding:6px 9px;color:var(--ink);font-size:.88rem}.controls input{min-width:min(15rem,70vw)}.results{font-size:.82rem;color:var(--muted);margin-bottom:9px}.table-frame{overflow:auto;border:1px solid var(--line);border-radius:8px;background:var(--paper)}table{border-collapse:collapse;width:100%;font-size:.86rem;text-align:left}th,td{padding:.65rem .7rem;border-top:1px solid var(--line);vertical-align:top;overflow-wrap:anywhere}thead th{border:0;background:#edf2ec;color:var(--forest);font-size:.78rem}th[scope=row]{font-weight:650}.table-frame td:first-child{min-width:115px}.table-frame:focus-visible{outline:3px solid var(--focus);outline-offset:3px}.data-list{display:grid;gap:.6rem;margin:.7rem 0 0}.data-list .mono{font-size:.78rem}.timeline{display:grid;gap:10px;margin:0;padding-left:1.7rem}.timeline li::marker{font-size:.78rem;color:var(--green);font-weight:750}.timeline .card{margin-left:2px}.footer-note{margin:17px 0;color:var(--muted);font-size:.83rem}.blank{border:1px dashed #bfc9c1;border-radius:8px;padding:18px;color:var(--muted);background:var(--paper)}
+@media(max-width:920px){.shell{grid-template-columns:184px minmax(0,1fr)}.sidebar{padding-inline:12px}.hero{align-items:start}.trust-strip{align-items:start}.trust-strip div{min-width:max-content}}
+@media(max-width:690px){.shell{display:block}.sidebar{position:static;min-height:0;padding:12px 16px;border-right:0;border-bottom:1px solid var(--line)}.brand{padding:0}.sidebar nav{display:flex;flex-wrap:wrap;gap:2px;margin-top:12px}.nav-button{width:auto;min-height:39px;padding:5px 8px;gap:3px;font-size:.78rem}.offline{display:none}main{padding:0 15px 30px}.top{min-height:58px}.hero{display:block;padding:21px 0 17px}.hero>.tag{margin-top:10px}.trust-strip{display:block}.trust-strip p{margin-top:6px}.metrics{gap:6px}.metric{padding:9px}.metric strong{font-size:1.55rem}.fact-grid{grid-template-columns:1fr;gap:8px}.table-frame{margin-bottom:8px}.table-frame table{min-width:455px}}
+@media(prefers-contrast:more){:root{--line:#7b8e83;--muted:#33473e}.tag{border-color:currentColor}}</style>
+</head>
+<body>
+<a class="skip" href="#workspace">Skip to review</a>
+<div class="shell">
+  <aside class="sidebar">
+    <div class="brand"><span class="mark" aria-hidden="true">◆</span><div>Predator Verify<small>Aether AI LLC</small></div></div>
+    <nav aria-label="Review views" id="navigation"></nav>
+    <div class="offline"><span class="signal" aria-hidden="true"></span> Offline workspace</div>
+  </aside>
+  <main id="workspace" tabindex="-1">
+    <header class="top"><div id="location">Assessment review</div><button type="button" id="open-import" class="button primary">Import history</button></header>
+    <section id="import-panel" class="import-panel" aria-labelledby="import-title" hidden>
+      <div class="section-heading"><h2 id="import-title" tabindex="-1">Import a signed history</h2><button type="button" id="close-import" class="button">Close</button></div>
+      <p>Choose the transferred history and the site pins and public key you obtained independently.</p>
+      <form id="import-form">
+        <div class="file-grid">
+          <label>Assessment history <small>JSON · up to 8 MiB</small><input id="history-file" type="file" accept=".json,application/json" required></label>
+          <label>Site pins <small>JSON · up to 8 KiB</small><input id="pins-file" type="file" accept=".json,application/json" required></label>
+          <label>Trusted producer key <small>Ed25519 public PEM · up to 4 KiB</small><input id="key-file" type="file" accept=".pem,application/x-pem-file" required></label>
+        </div>
+        <div class="actions"><button class="button primary" id="verify-import" type="submit">Verify and open</button><button id="sample" class="button" type="button">Open synthetic example</button></div>
+      </form>
+    </section>
+    <div id="notice" role="status" aria-live="polite" aria-atomic="true"></div>
+    <section id="view" aria-labelledby="view-title"></section>
+  </main>
+</div>
+<noscript>Enable JavaScript to verify a signed assessment history locally.</noscript>
+<script>// SPDX-License-Identifier: MIT
+'use strict';
+
+// SPDX-License-Identifier: MIT
+const utf8 = new TextEncoder();
+const unhex = value => Uint8Array.from(value.match(/../g), byte => Number.parseInt(byte, 16));
+const hex = bytes => Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('');
+
+function getSubtle() {
+  require(globalThis.crypto?.subtle, 'This browser cannot verify local files with Web Crypto.');
+  return globalThis.crypto.subtle;
+}
+async function sha256(bytes) {
+  return 'sha256:' + hex(new Uint8Array(await getSubtle().digest('SHA-256', bytes)));
+}
+async function importEd25519(der) {
+  try {
+    return await getSubtle().importKey('spki', der, 'Ed25519', false, ['verify']);
+  } catch (error) {
+    if (error.name === 'NotSupportedError') fail('This browser does not support Ed25519 in Web Crypto.');
+    fail('Could not import the Ed25519 public key.');
+  }
+}
+
+// Extracted from packages/predator-verify.mjs and packages/coverage/coverage.mjs.
+const MAX_DEPTH = 64;
+
+const P = (1n << 255n) - 19n;
+
+const isObject = v => v !== null && typeof v === 'object' && !Array.isArray(v);
+
+const SPKI_PREFIX = unhex('302a300506032b6570032100');
+
+function compareCodePoints(left, right) {
+  const a = Array.from(left);
+  const b = Array.from(right);
+  for (let i = 0; i < Math.min(a.length, b.length); i += 1) {
+    if (a[i] !== b[i]) return a[i].codePointAt(0) - b[i].codePointAt(0);
+  }
+  return a.length - b.length;
+}
+
+function quote(value) {
+  return JSON.stringify(value).replace(/[^\x20-\x7e]/g, c => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0'));
+}
+
+function canonicalJson(value) {
+  if (Array.isArray(value)) return '[' + value.map(canonicalJson).join(',') + ']';
+  if (isObject(value)) {
+    return '{' + Object.keys(value).sort(compareCodePoints)
+      .map(k => quote(k) + ':' + canonicalJson(value[k])).join(',') + '}';
+  }
+  return quote(value);
+}
+
+class Refusal extends Error {}
+const refuse = reason => { throw new Refusal(reason); };
+
+// ---------- strict JSON ----------
+
+function decodeUtf8(bytes) {
+  try {
+    // ignoreBOM keeps a leading BOM in the text, so JSON parsing refuses it
+    // the same way the Python shell does.
+    return new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bytes);
+  } catch {
+    return refuse('file is not valid UTF-8');
+  }
+}
+
+function checkDepth(text) {
+  let depth = 0;
+  let inString = false;
+  let escaped = false;
+  for (const ch of text) {
+    if (inString) {
+      if (escaped) escaped = false;
+      else if (ch === '\\') escaped = true;
+      else if (ch === '"') inString = false;
+    } else if (ch === '"') {
+      inString = true;
+    } else if (ch === '{' || ch === '[') {
+      depth += 1;
+      if (depth > MAX_DEPTH) refuse('JSON nesting too deep');
+    } else if (ch === '}' || ch === ']') {
+      depth -= 1;
+    }
+  }
+}
+
+function parseLoose(text) {
+  checkDepth(text);
+  try {
+    return JSON.parse(text);
+  } catch {
+    return refuse('invalid JSON');
+  }
+}
+
+// JSON.parse keeps the last of duplicate members and collapses 1 and 1.0.
+// Scan the source tokens so a signed value means exactly one thing.
+const TOKEN = /"(?:[^"\\\n]|\\.)*"|[{}[\]]|-?[0-9]+(?:\.[0-9]+)?(?:[eE][+-]?[0-9]+)?/g;
+const MEMBER_SEP = /[ \t\r\n]*:/y;
+
+function parseStrict(text) {
+  const value = parseLoose(text);
+  const containers = [];
+  for (const token of text.matchAll(TOKEN)) {
+    const raw = token[0];
+    switch (raw[0]) {
+      case '{': containers.push(new Set()); break;
+      case '[': containers.push(null); break;
+      case '}': case ']': containers.pop(); break;
+      case '"': {
+        MEMBER_SEP.lastIndex = token.index + raw.length;
+        if (!MEMBER_SEP.test(text)) break;
+        const members = containers.at(-1);
+        const key = JSON.parse(raw);
+        if (members.has(key)) refuse('duplicate JSON object key');
+        members.add(key);
+        break;
+      }
+      default:
+        if (!/^-?[0-9]+$/.test(raw) || !Number.isSafeInteger(Number(raw))) {
+          refuse('JSON numbers must be safe integers');
+        }
+    }
+  }
+  return value;
+}
+
+function edPointBytesCanonical(bytes32) {
+  // y (low 255 bits, little endian) must be below p, as RFC 8032 requires.
+  let y = 0n;
+  for (let i = 31; i >= 0; i -= 1) y = (y << 8n) | BigInt(i === 31 ? bytes32[i] & 0x7f : bytes32[i]);
+  return y < P;
+}
+
+// The canonical encodings of the eight points whose order divides 8 (two of them have a second
+// accepted spelling). Under such a key a signature nobody made can satisfy the equation, and
+// crypto libraries disagree on whether to load one, so every shell refuses them by name.
+// tools/verify_core/test_verify_core.py recomputes this list from the curve arithmetic.
+const ED25519_SMALL_ORDER = new Set([
+  '0000000000000000000000000000000000000000000000000000000000000000',
+  '0000000000000000000000000000000000000000000000000000000000000080',
+  '0100000000000000000000000000000000000000000000000000000000000000',
+  '0100000000000000000000000000000000000000000000000000000000000080',
+  '26e8958fc2b227b045c3f489f2ef98f0d5dfac05d3c63339b13802886d53fc05',
+  '26e8958fc2b227b045c3f489f2ef98f0d5dfac05d3c63339b13802886d53fc85',
+  'c7176a703d4dd84fba3c0b760d10670f2a2053fa2c39ccc64ec7fd7792ac037a',
+  'c7176a703d4dd84fba3c0b760d10670f2a2053fa2c39ccc64ec7fd7792ac03fa',
+  'ecffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f',
+  'ecffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff',
+]);
+
+function edPointSmallOrder(bytes32) {
+  let hex = '';
+  for (const byte of bytes32) hex += byte.toString(16).padStart(2, '0');
+  return ED25519_SMALL_ORDER.has(hex);
+}
+
+async function keyFromPem(text) {
+  const m = /^-----BEGIN PUBLIC KEY-----\r?\n([0-9A-Za-z+/=\r\n]+?)\r?\n-----END PUBLIC KEY-----[\r\n]*$/.exec(text);
+  if (!m) refuse('trusted key is not an Ed25519 public key PEM');
+  const b64 = m[1].replace(/[\r\n]/g, '');
+  if (b64.length % 4 !== 0 || !/^[A-Za-z0-9+/]+={0,2}$/.test(b64)) {
+    refuse('trusted key is not an Ed25519 public key PEM');
+  }
+  const der = Uint8Array.from(atob(b64), byte => byte.charCodeAt(0));
+  if (der.length !== 44 || !SPKI_PREFIX.every((byte, index) => byte === der[index])) {
+    refuse('trusted key is not an Ed25519 public key PEM');
+  }
+  if (!edPointBytesCanonical(der.subarray(12))) refuse('trusted key is not a canonical Ed25519 point');
+  if (edPointSmallOrder(der.subarray(12))) refuse('trusted key is a small-order Ed25519 point');
+  return {
+    der,
+    raw: der.subarray(12),
+    fingerprint: await sha256(der),
+    key: await importEd25519(der),
+  };
+}
+
+const SNAPSHOT = 'predator.verify-assessment/v1';
+const HISTORY = 'predator.verify-assessment-history/v1';
+const PINS = 'predator.verify-assessment-pins/v1';
+const REPORT = 'predator.verify-assessment-review/v1';
+const MAX_BYTES = 8 * 1024 * 1024;
+const MAX_SWEEPS = 64;
+const MAX_ROWS = 256;
+const DIGEST = /^sha256:[0-9a-f]{64}$/;
+const ID = /^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$/;
+const SIG = /^[0-9a-f]{128}$/;
+const ORDER = 2n ** 252n + 27742317777372353535851937790883648493n;
+const same = (o, ks) => o !== null && typeof o === 'object' && !Array.isArray(o) &&
+  Object.keys(o).length === ks.length && ks.every(k => Object.hasOwn(o, k));
+const digest = x => typeof x === 'string' && DIGEST.test(x);
+const id = x => typeof x === 'string' && ID.test(x);
+const time = x => Number.isSafeInteger(x) && x >= 0 && x < 253402300800000;
+const fail = reason => { throw new Error(reason); };
+const require = (condition, reason) => { if (!condition) fail(reason); };
+const canonical = value => canonicalJson(value);
+const fingerprint = value => sha256(utf8.encode(canonical(value)));
+const rowKey = row => row.check + '/' + row.asset;
+const sort = (a, b) => a < b ? -1 : a > b ? 1 : 0;
+
+function parseInput(text, max = MAX_BYTES) {
+  require(typeof text === 'string' && text.length > 0 && utf8.encode(text).length <= max,
+    'Input is empty or exceeds the format limit.');
+  return parseStrict(text);
+}
+
+function checkStatement(s) {
+  require(same(s, ['schema','assessment','sequence','previous','at_ms','complete','source_digest','rows']) &&
+    s.schema === SNAPSHOT && id(s.assessment) && Number.isSafeInteger(s.sequence) &&
+    s.sequence >= 0 && s.sequence < MAX_SWEEPS && (s.previous === null || digest(s.previous)) &&
+    time(s.at_ms) && typeof s.complete === 'boolean' && digest(s.source_digest) &&
+    Array.isArray(s.rows) && s.rows.length <= MAX_ROWS, 'Invalid assessment statement.');
+  const keys = new Set();
+  for (const row of s.rows) {
+    require(same(row, ['asset','check','answer','context','evidence','observed_ms','expires_ms','cached']) &&
+      id(row.asset) && id(row.check) && ['matches','different','unknown'].includes(row.answer) &&
+      digest(row.context) && (row.evidence === null || digest(row.evidence)) &&
+      time(row.observed_ms) && row.observed_ms <= s.at_ms &&
+      (row.expires_ms === null || (time(row.expires_ms) && row.expires_ms > row.observed_ms)) &&
+      typeof row.cached === 'boolean', 'Invalid observation.');
+    require(row.answer === 'unknown' || (row.evidence !== null && row.expires_ms !== null),
+      'A determinate observation needs evidence and expiry.');
+    require(!keys.has(rowKey(row)), 'Duplicate check/asset observation.');
+    keys.add(rowKey(row));
+  }
+  return s;
+}
+
+function checkPins(p) {
+  require(same(p, ['schema','assessment','key','head','baseline','cutoff_ms']) && p.schema === PINS &&
+    id(p.assessment) && digest(p.key) && digest(p.head) &&
+    (p.baseline === null || digest(p.baseline)) && time(p.cutoff_ms), 'Invalid site pins.');
+  return p;
+}
+
+// Domain separation prevents a signature for an existing receipt matching this format.
+const signatureMessage = s => utf8.encode(SNAPSHOT + '\0' + canonical(s));
+function signatureScalarOK(hex) {
+  let n = 0n;
+  for (let i = 126; i >= 64; i -= 2) n = n * 256n + BigInt(parseInt(hex.slice(i,i+2),16));
+  return n < ORDER;
+}
+
+async function verifyHistory(historyText, pinsText, keyPem) {
+  const h = parseInput(historyText);
+  const pins = checkPins(parseInput(pinsText, 8192));
+  require(typeof keyPem === 'string' && utf8.encode(keyPem).length <= 4096, 'Invalid trusted public key.');
+  const key = await keyFromPem(keyPem);
+  require(key.fingerprint === pins.key, 'Trusted key does not match site pins.');
+  require(same(h, ['schema','snapshots']) && h.schema === HISTORY &&
+    Array.isArray(h.snapshots) && h.snapshots.length > 0 && h.snapshots.length <= MAX_SWEEPS,
+    'Invalid assessment history.');
+  const statements = [];
+  const timeline = [];
+  let previous = null;
+  let earlier = -1;
+  let baseline = null;
+  for (const [index, envelope] of h.snapshots.entries()) {
+    require(same(envelope, ['alg','statement','signature']) && envelope.alg === 'ed25519' &&
+      typeof envelope.signature === 'string' && SIG.test(envelope.signature) && signatureScalarOK(envelope.signature),
+      'Invalid assessment envelope.');
+    const s = checkStatement(envelope.statement);
+    require(s.assessment === pins.assessment && s.sequence === index && s.previous === previous &&
+      s.at_ms > earlier && s.at_ms <= pins.cutoff_ms, 'Assessment chain, identity or time mismatch.');
+    require(await getSubtle().verify('Ed25519', key.key, unhex(envelope.signature), signatureMessage(s)),
+      'Assessment signature does not verify.');
+    previous = await fingerprint(envelope);
+    earlier = s.at_ms;
+    statements.push(s);
+    timeline.push({sequence:s.sequence, at_ms:s.at_ms, complete:s.complete, count:s.rows.length,
+      digest:previous, head:previous === pins.head, baseline:previous === pins.baseline,
+      previous:s.previous, source_digest:s.source_digest});
+    if (previous === pins.baseline) {
+      require(s.complete && s.rows.length > 0, 'Selected baseline must be complete and nonempty.');
+      baseline = s;
+    }
+  }
+  require(previous === pins.head, 'Supplied history does not match the separately pinned head.');
+  require(pins.baseline === null || baseline !== null, 'Selected baseline is absent.');
+  return {report:{...await project(statements, baseline, pins), trust:'producer_signature_verified_by_cli'}, timeline};
+}
+
+function status(row, at) {
+  if (!row) return 'missing';
+  if (row.expires_ms !== null && row.expires_ms <= at) return 'expired';
+  if (row.answer === 'unknown') return 'unknown';
+  if (row.cached) return 'cached';
+  return row.answer;
+}
+
+function transition(old, now, prior, latest, expected, cutoff) {
+  if (!now) return 'absent';
+  if (!latest.complete || (prior && !prior.complete)) return 'incomplete';
+  if ((old && old.context !== now.context) || (expected && expected.context !== now.context)) return 'context_changed';
+  const current = status(now, cutoff);
+  if (['unknown','expired','cached'].includes(current)) return current;
+  if (!old) return 'first';
+  const before = status(old, prior.at_ms);
+  if (['unknown','expired','cached'].includes(before)) return 'previous_' + before;
+  if (old.evidence === now.evidence || now.observed_ms <= old.observed_ms) return 'no_new_evidence';
+  return ({
+    'matches:matches':'still_matching','matches:different':'newly_different',
+    'different:matches':'now_matches','different:different':'still_different',
+  })[old.answer + ':' + now.answer] ?? 'unknown';
+}
+
+function guidance(current, change, membership) {
+  if (!current) return ['No result in the latest supplied assessment.','Current condition and reason for omission.',
+    'Request a current observation or explicitly review the expected scope.'];
+  const s = current.status;
+  let fact = {matches:'Reported observation matches its approved context.',different:'Reported observation differs from its approved context.',
+    expired:'Evidence expired at the review cutoff.',unknown:'The producer reported an inconclusive observation.',
+    cached:'The producer reused an earlier observation.'}[s];
+  let gap = 'Current service health and independent confirmation.';
+  let ask = {matches:'No further evidence requested for this result.',different:'Ask the owner to review the recorded difference.',
+    expired:'Request fresh evidence.',unknown:'Request a complete verified observation.',cached:'Request a new observation.'}[s];
+  if (change === 'now_matches') fact = 'A newer observation matches where the earlier observation differed.';
+  if (['incomplete','context_changed','previous_unknown','previous_expired','previous_cached','no_new_evidence'].includes(change)) {
+    gap = 'A comparable change has not been established. ' + gap;
+    ask = change === 'context_changed' ? 'Confirm the approved comparison context.' :
+      change === 'incomplete' ? 'Request a completed assessment.' : 'Request new comparable evidence.';
+  }
+  if (membership === 'additional' && ask.startsWith('No further')) ask = 'Confirm whether this check should enter the expected list.';
+  return [fact,gap,ask];
+}
+
+// Pure deterministic projection; exported for testing only. It does NOT validate signatures.
+async function project(statements, baseline, pins) {
+  const latest = statements.at(-1), prior = statements.at(-2) ?? null;
+  const map = s => new Map((s?.rows ?? []).map(r => [rowKey(r),r]));
+  const old = map(prior), now = map(latest), expected = map(baseline);
+  const keys = [...new Set([...expected.keys(),...old.keys(),...now.keys()])].sort(sort);
+  const slot = (r,s) => r ? {...r, status:status(r,s === latest ? pins.cutoff_ms : s.at_ms)} : null;
+  const rows = keys.map(k => {
+    const e = expected.get(k), a = old.get(k), b = now.get(k);
+    const membership = !baseline ? null : e ? (b ? 'reported' : 'missing') : (b ? 'additional' : 'previous_only');
+    const change = transition(a,b,prior,latest,e,pins.cutoff_ms);
+    const current = slot(b,latest);
+    const [fact,gap,request] = guidance(current,change,membership);
+    const {asset,check} = b ?? a ?? e;
+    return {asset,check,membership,change,expected:slot(e,baseline),previous:slot(a,prior),latest:current,fact,gap,request};
+  });
+  const summary = {reported:now.size,expected:baseline ? expected.size : null,
+    expected_reported:baseline ? rows.filter(r => r.membership === 'reported').length : null,
+    missing:baseline ? rows.filter(r => r.membership === 'missing').length : null,
+    additional:baseline ? rows.filter(r => r.membership === 'additional').length : null,
+    no_longer_reported:prior ? [...old.keys()].filter(k => !now.has(k)).length : null};
+  return {schema:REPORT,assessment:pins.assessment,head:pins.head,baseline:pins.baseline,
+    key:pins.key,pins_digest:await fingerprint(pins),cutoff_ms:pins.cutoff_ms,complete:latest.complete,
+    latest_sequence:latest.sequence,previous_sequence:prior?.sequence ?? null,summary,rows,
+    trust:'not_evaluated',custody:'not_assessed',
+    limitation:'The producer attests to these observations. Original evidence, current health, repair and custody are not independently verified.'};
+}
+
+const DEMO = {"history":"{\"schema\":\"predator.verify-assessment-history/v1\",\"snapshots\":[{\"alg\":\"ed25519\",\"signature\":\"53e1f143648bcbb2151363bd6d73b6aba26dd94bde65bc0bb97951292271b1e733986eb7a48aa8602f02f9e611589918975f6b652d3318b2325a2c4b649b1b0d\",\"statement\":{\"assessment\":\"synthetic-demo\",\"at_ms\":1791806400000,\"complete\":true,\"previous\":null,\"rows\":[{\"answer\":\"different\",\"asset\":\"database\",\"cached\":false,\"check\":\"configuration\",\"context\":\"sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"evidence\":\"sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"expires_ms\":1791807300000,\"observed_ms\":1791806400000},{\"answer\":\"different\",\"asset\":\"identity\",\"cached\":false,\"check\":\"configuration\",\"context\":\"sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"evidence\":\"sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\"expires_ms\":1791807300000,\"observed_ms\":1791806400000},{\"answer\":\"matches\",\"asset\":\"build\",\"cached\":false,\"check\":\"configuration\",\"context\":\"sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"evidence\":\"sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\",\"expires_ms\":1791807300000,\"observed_ms\":1791806400000},{\"answer\":\"matches\",\"asset\":\"edge\",\"cached\":false,\"check\":\"configuration\",\"context\":\"sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"evidence\":\"sha256:7777777777777777777777777777777777777777777777777777777777777777\",\"expires_ms\":1791807300000,\"observed_ms\":1791806400000}],\"schema\":\"predator.verify-assessment/v1\",\"sequence\":0,\"source_digest\":\"sha256:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff\"}},{\"alg\":\"ed25519\",\"signature\":\"1c45d83fbc8b56f4bb3914403a007e56d0335e5dfdd6e0339bebaeb442a7e9dbfff84fa28fca6ced6934a66a817cef18f1fc0df2d24b20105614933f596b3f0c\",\"statement\":{\"assessment\":\"synthetic-demo\",\"at_ms\":1791806460000,\"complete\":true,\"previous\":\"sha256:9f80e1d0ffa3e7f5ffb38dbf9c1bcf36effc38e32e5afd93b6276ba765a202ae\",\"rows\":[{\"answer\":\"different\",\"asset\":\"identity\",\"cached\":false,\"check\":\"configuration\",\"context\":\"sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"evidence\":\"sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\"expires_ms\":1791807300000,\"observed_ms\":1791806460000},{\"answer\":\"matches\",\"asset\":\"build\",\"cached\":true,\"check\":\"configuration\",\"context\":\"sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"evidence\":\"sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\",\"expires_ms\":1791807300000,\"observed_ms\":1791806400000},{\"answer\":\"matches\",\"asset\":\"edge\",\"cached\":false,\"check\":\"configuration\",\"context\":\"sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"evidence\":\"sha256:8888888888888888888888888888888888888888888888888888888888888888\",\"expires_ms\":1791806640000,\"observed_ms\":1791806460000}],\"schema\":\"predator.verify-assessment/v1\",\"sequence\":1,\"source_digest\":\"sha256:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff\"}},{\"alg\":\"ed25519\",\"signature\":\"45e542c1919d76bb6b44e362ae7d785dd24339610ebd4dca99688fda168fd686de1654a663d21bb5f4b7c0b264b0b32dbf2bfcd03220df96675113be79ecb00d\",\"statement\":{\"assessment\":\"synthetic-demo\",\"at_ms\":1791806580000,\"complete\":true,\"previous\":\"sha256:25c4261d17b64508d67eea47092b339d3a6a3c4bcc41dd2b4373d79610a5eec0\",\"rows\":[{\"answer\":\"matches\",\"asset\":\"identity\",\"cached\":false,\"check\":\"configuration\",\"context\":\"sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"evidence\":\"sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee\",\"expires_ms\":1791807300000,\"observed_ms\":1791806580000},{\"answer\":\"matches\",\"asset\":\"build\",\"cached\":true,\"check\":\"configuration\",\"context\":\"sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"evidence\":\"sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\",\"expires_ms\":1791807300000,\"observed_ms\":1791806400000},{\"answer\":\"matches\",\"asset\":\"cloud\",\"cached\":false,\"check\":\"configuration\",\"context\":\"sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"evidence\":\"sha256:1111111111111111111111111111111111111111111111111111111111111111\",\"expires_ms\":1791807300000,\"observed_ms\":1791806580000},{\"answer\":\"matches\",\"asset\":\"edge\",\"cached\":false,\"check\":\"configuration\",\"context\":\"sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"evidence\":\"sha256:8888888888888888888888888888888888888888888888888888888888888888\",\"expires_ms\":1791806640000,\"observed_ms\":1791806460000}],\"schema\":\"predator.verify-assessment/v1\",\"sequence\":2,\"source_digest\":\"sha256:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff\"}}]}\n","pins":"{\"assessment\":\"synthetic-demo\",\"baseline\":\"sha256:9f80e1d0ffa3e7f5ffb38dbf9c1bcf36effc38e32e5afd93b6276ba765a202ae\",\"cutoff_ms\":1791806700000,\"head\":\"sha256:4818e58a40fe9ea57df5aeb1a470d7c0f73b8760268bf2a537dd02d55266b013\",\"key\":\"sha256:3687b6a7e144908ffc5043b61b3219d8aef7505d967ece6bb5b3de3410a14f2f\",\"schema\":\"predator.verify-assessment-pins/v1\"}\n","key":"-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAaIVa5xwZIig06E8/wi0CuHzrK8gAy2KbIeH2F/7CjsM=\n-----END PUBLIC KEY-----\n"};
+
+// SPDX-License-Identifier: MIT
+const views = [
+  ['Overview', '◈'], ['Findings', '≡'], ['Compare', '⇄'], ['Coverage', '⊞'],
+  ['Timeline', '◷'], ['Evidence', '◇'], ['Trust', '✓'], ['Reports', '↓'],
+];
+const byId = id => document.getElementById(id);
+const nav = byId('navigation');
+const view = byId('view');
+const importPanel = byId('import-panel');
+const form = byId('import-form');
+const titles = {
+  Findings: 'Read the observed fact, unknown condition, and next request for each check.',
+  Compare: 'Compare the prior and latest observations at the pinned review cutoff.',
+  Coverage: 'See which checks from the recipient-selected baseline appear in this assessment.',
+  Timeline: 'Review each supplied assessment in its verified chain order.',
+  Evidence: 'Inspect the digests and timestamps cited in the signed observations.',
+  Trust: 'Review the key, recipient pins, and verification limits.',
+  Reports: 'Download the deterministic assessment review and its checksum.',
+};
+let active = 'Overview';
+let session = null;
+let busy = false;
+let search = '';
+
+function element(tag, content, className) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (content !== undefined) node.textContent = String(content);
+  return node;
+}
+function group(tag, className, ...children) {
+  const node = element(tag, undefined, className);
+  node.append(...children);
+  return node;
+}
+function button(label, action, variant = '') {
+  const node = element('button', label, 'button ' + variant);
+  node.type = 'button';
+  node.addEventListener('click', action);
+  return node;
+}
+function tag(label, tone = '') {
+  return element('span', label, 'tag ' + tone);
+}
+const labels = {
+  absent: 'Absent from latest', cached: 'Cached', incomplete: 'Incomplete comparison',
+  expired: 'Expired', different: 'Differs', matches: 'Matches', unknown: 'Inconclusive',
+  context_changed: 'Context changed', first: 'First observation', now_matches: 'Now matches',
+  newly_different: 'Newly differs', still_matching: 'Still matches', still_different: 'Still differs',
+  no_new_evidence: 'No new evidence', previous_unknown: 'Prior inconclusive',
+  previous_expired: 'Prior expired', previous_cached: 'Prior cached', reported: 'Expected and reported',
+  missing: 'Expected but missing', additional: 'Additional', previous_only: 'Prior assessment only',
+};
+const describe = value => labels[value] ?? '—';
+const signal = value => ['now_matches', 'matches', 'reported', 'still_matching'].includes(value) ? '' :
+  ['additional', 'first', 'previous_only'].includes(value) ? 'neutral' : 'warn';
+const date = value => value === null ? '—' : new Date(value).toISOString();
+const statusTag = value => tag(describe(value), signal(value));
+const rowTitle = row => row.asset + ' / ' + row.check;
+const blank = message => element('p', message, 'blank');
+
+function heading(title, subtitle, assessment) {
+  const h1 = element('h1', title);
+  h1.id = 'view-title';
+  h1.tabIndex = -1;
+  const main = group('div', 'hero-main');
+  if (assessment) main.append(element('div', assessment, 'eyebrow'));
+  main.append(h1, element('p', subtitle));
+  const result = group('div', 'hero', main);
+  if (session) result.append(tag(session.synthetic ? 'Synthetic example' : 'Local import', 'neutral'));
+  return result;
+}
+function dataList(pairs, className = 'data-list') {
+  return group('dl', className, ...pairs.map(([label, value, mono]) =>
+    group('div', '', element('dt', label), element('dd', value, mono ? 'mono' : ''))));
+}
+function titleBar(title, action) {
+  const node = group('div', 'section-heading', element('h2', title));
+  if (action) node.append(action);
+  return node;
+}
+function metrics(report) {
+  const s = report.summary;
+  const pairs = [['Reported', s.reported], ['Expected', s.expected], ['Missing', s.missing],
+    ['Additional', s.additional]];
+  return group('div', 'metrics', ...pairs.map(([label, value]) =>
+    group('div', label === 'Missing' && value ? 'metric warn' : 'metric',
+      element('span', label), element('strong', value ?? '—'))));
+}
+function finding(row) {
+  return group('article', row.latest ? 'card' : 'card priority',
+    group('div', 'card-header', group('div', '', element('h3', row.asset), element('p', row.check)),
+      statusTag(row.change)),
+    dataList([['Observed fact', row.fact], ['Unknown condition', row.gap], ['Next request', row.request]], 'fact-grid'));
+}
+function overview({report}) {
+  const rows = [...report.rows].sort((a, b) => Number(Boolean(a.latest)) - Number(Boolean(b.latest)));
+  const banner = group('div', 'trust-strip',
+    group('div', '', element('strong', 'Integrity verified'), tag('Custody not assessed', 'dark')),
+    element('p', 'Producer signatures, chain links and supplied pins matched.'));
+  const highlights = group('div', 'card-list', ...rows.slice(0, 3).map(finding));
+  return [
+    heading(report.assessment, (report.complete ? 'Complete' : 'Incomplete') + ' supplied assessment · Review cutoff ' +
+      date(report.cutoff_ms), 'Assessment overview'), banner, metrics(report),
+    titleBar('Review findings', button('View all findings', () => navigate('Findings'))),
+    rows.length ? highlights : blank('This assessment contains no check or asset pairs.'),
+    element('p', report.limitation, 'footer-note'),
+  ];
+}
+function table(columns, rows, caption) {
+  const labels = columns.map(label => {
+    const node = element('th', label);
+    node.scope = 'col';
+    return node;
+  });
+  const body = rows.map(([name, ...cells]) => {
+    const header = element('th', name);
+    header.scope = 'row';
+    return group('tr', '', header, ...cells.map(value => group('td', '', value)));
+  });
+  const frame = group('div', 'table-frame', group('table', '',
+    group('thead', '', group('tr', '', ...labels)), group('tbody', '', ...body)));
+  frame.tabIndex = 0;
+  frame.setAttribute('role', 'region');
+  frame.setAttribute('aria-label', caption);
+  return frame;
+}
+function filtered(report, field, caption, display) {
+  const input = element('input');
+  input.type = 'search';
+  input.placeholder = 'Search check or asset';
+  input.value = search;
+  const select = element('select');
+  select.append(element('option', caption));
+  for (const value of [...new Set(report.rows.map(row => row[field]))].filter(Boolean).sort()) {
+    const option = element('option', describe(value));
+    option.value = value;
+    select.append(option);
+  }
+  select.firstChild.value = '';
+  const results = element('div', undefined, 'results');
+  results.setAttribute('role', 'status');
+  const list = element('div');
+  function refresh() {
+    search = input.value;
+    const query = search.trim().toLowerCase();
+    const rows = report.rows.filter(row => rowTitle(row).toLowerCase().includes(query) &&
+      (!select.value || select.value === row[field]));
+    results.textContent = rows.length + ' of ' + report.rows.length + ' check and asset pairs';
+    list.replaceChildren(rows.length ? display(rows) : blank('No checks match these filters.'));
+  }
+  input.addEventListener('input', refresh);
+  select.addEventListener('change', refresh);
+  refresh();
+  return [group('div', 'controls', group('label', '', 'Find checks', input),
+    group('label', '', 'Filter', select)), results, list];
+}
+function details(label, ...children) {
+  return group('details', 'detail', element('summary', label), ...children);
+}
+function evidenceSlot(label, observation) {
+  if (!observation) return details(label + ' · No observation', element('p', 'No observation in this slot.', 'muted'));
+  return details(label + ' · ' + describe(observation.status), dataList([
+    ['Evidence SHA-256', observation.evidence ?? 'No evidence digest supplied', Boolean(observation.evidence)],
+    ['Context SHA-256', observation.context, true], ['Observed', date(observation.observed_ms)],
+    ['Expires', date(observation.expires_ms)], ['Producer marked as cached', observation.cached ? 'Yes' : 'No'],
+  ]));
+}
+const slotState = observation => observation ? statusTag(observation.status) : tag('No observation', 'neutral');
+const screens = {
+  Findings: ({report}) => filtered(report, 'change', 'All changes', rows => group('div', 'card-list', ...rows.map(finding))),
+  Compare: ({report}) => [
+    element('p', report.previous_sequence === null ? 'This history has no previous assessment.' :
+      'Previous sequence ' + report.previous_sequence + ' · Latest sequence ' + report.latest_sequence, 'results'),
+    ...filtered(report, 'change', 'All changes', rows => table(['Check and asset', 'Previous', 'Latest', 'Change'],
+      rows.map(row => [rowTitle(row), slotState(row.previous), slotState(row.latest), statusTag(row.change)]),
+      'Previous and latest observations')),
+  ],
+  Coverage: ({report}) => [
+    ...(report.baseline === null ? [blank('No baseline was selected in the supplied site pins.')] : [metrics(report)]),
+    ...filtered(report, 'membership', 'All coverage states', rows => table(['Check and asset', 'Baseline', 'Latest', 'Coverage'],
+      rows.map(row => [rowTitle(row), slotState(row.expected), slotState(row.latest), statusTag(row.membership)]),
+      'Baseline coverage')),
+  ],
+  Timeline: ({timeline}) => [
+    group('ol', 'timeline', ...timeline.map(entry => group('li', '',
+      group('article', 'card', group('div', 'card-header', element('h3', 'Sequence ' + entry.sequence),
+        tag([entry.head && 'Pinned head', entry.baseline && 'Selected baseline'].filter(Boolean).join(' · ') ||
+          (entry.complete ? 'Complete' : 'Incomplete'), entry.complete ? '' : 'warn')),
+      element('p', date(entry.at_ms) + ' · ' + entry.count + ' observations · ' + (entry.complete ? 'Complete' : 'Incomplete'), 'muted'),
+      details('Assessment digests', dataList([
+        ['Signed envelope', entry.digest, true], ['Previous envelope', entry.previous ?? 'First assessment', Boolean(entry.previous)],
+        ['Producer source digest', entry.source_digest, true],
+      ])))))),
+  ],
+  Evidence: ({report}) => [
+    element('p', 'Digests are signed references. The original evidence is outside this review.', 'results'),
+    ...filtered(report, 'change', 'All changes', rows => group('div', 'card-list', ...rows.map(row =>
+      group('article', 'card', element('h3', rowTitle(row)), evidenceSlot('Latest', row.latest),
+        evidenceSlot('Previous', row.previous), evidenceSlot('Baseline', row.expected))))),
+  ],
+  Trust: ({report, synthetic}) => [
+    group('article', 'card', element('h2', 'Verification result'), dataList([
+      ['Integrity', 'Verified locally by browser Web Crypto (Ed25519 and SHA-256)'],
+      ['Input source', synthetic ? 'Bundled synthetic history, pins, and key' : 'History, pins, and key selected in separate file controls'],
+      ['Custody', 'Not assessed'],
+      ['Producer key SHA-256', report.key, true], ['Site pins SHA-256', report.pins_digest, true],
+      ['Pinned head', report.head, true], ['Pinned baseline', report.baseline ?? 'No baseline selected', Boolean(report.baseline)],
+      ['Pinned cutoff', date(report.cutoff_ms)],
+    ]), element('p', report.limitation, 'footer-note')),
+  ],
+  Reports: ({body, checksum, synthetic}) => [
+    group('article', 'card', element('h2', 'Canonical report'),
+      element('p', 'The SHA-256 covers the canonical JSON bytes before the final line feed.', 'muted spaced'),
+      dataList([['Report SHA-256', checksum, true], ['Source', synthetic ? 'Synthetic example' : 'Local verification']]),
+      group('div', 'actions',
+        button('Download review JSON', () => download('assessment-review.json', body + '\n', 'application/json'), 'primary'),
+        button('Download checksum', () => download('assessment-review.sha256.txt', checksum + '\n', 'text/plain'))),
+    ),
+  ],
+};
+function download(name, value, type) {
+  const url = URL.createObjectURL(new Blob([value], {type}));
+  const anchor = element('a');
+  anchor.href = url;
+  anchor.download = name;
+  document.body.append(anchor);
+  anchor.click();
+  anchor.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+function render() {
+  byId('location').textContent = 'Assessment review / ' + active;
+  for (const node of nav.children) {
+    if (node.dataset.view === active) node.setAttribute('aria-current', 'page');
+    else node.removeAttribute('aria-current');
+  }
+  if (!session) {
+    view.replaceChildren(heading(active, 'Review a signed assessment history offline.'),
+      blank(busy ? 'Verifying the assessment, pins, and key…' : 'Import a signed assessment history to use this view.'));
+    return;
+  }
+  if (active === 'Overview') view.replaceChildren(...overview(session));
+  else view.replaceChildren(heading(active, titles[active], session.report.assessment), ...screens[active](session));
+}
+function navigate(name, focus = true) {
+  active = name;
+  render();
+  if (focus) byId('view-title').focus();
+}
+function notice(text, level) {
+  const node = byId('notice');
+  node.textContent = text;
+  node.className = text ? 'notice ' + level : '';
+}
+function showImport(show) {
+  importPanel.hidden = !show;
+  (show ? byId('import-title') : byId('open-import')).focus();
+}
+async function readFile(id, max) {
+  const file = byId(id).files[0];
+  require(file && file.size > 0 && file.size <= max, 'Each selected file must be nonempty and within its size limit.');
+  return decodeUtf8(await file.arrayBuffer());
+}
+async function openReview(read, synthetic, focus) {
+  if (busy) return;
+  busy = true;
+  for (const id of ['verify-import', 'sample']) byId(id).disabled = true;
+  session = null;
+  search = '';
+  notice('Verifying locally…', 'progress');
+  render();
+  try {
+    const {report, timeline} = await verifyHistory(...await read());
+    const body = canonical(report);
+    require(utf8.encode(body).length <= MAX_BYTES, 'The resulting review exceeds the report size limit.');
+    session = {report, timeline, body, synthetic, checksum: await fingerprint(report)};
+    form.reset();
+    importPanel.hidden = true;
+    notice('', '');
+    navigate('Overview', focus);
+  } catch (error) {
+    notice('Verification refused. ' + error.message, 'error');
+    importPanel.hidden = false;
+    render();
+  } finally {
+    busy = false;
+    for (const id of ['verify-import', 'sample']) byId(id).disabled = false;
+    if (!session) render();
+  }
+}
+function openDemo(focus = true) {
+  return openReview(() => [DEMO.history, DEMO.pins, DEMO.key], true, focus);
+}
+for (const [name, icon] of views) {
+  const node = button(name, () => navigate(name));
+  node.className = 'nav-button';
+  node.dataset.view = name;
+  const glyph = element('span', icon, 'icon');
+  glyph.setAttribute('aria-hidden', 'true');
+  node.prepend(glyph);
+  nav.append(node);
+}
+byId('open-import').addEventListener('click', () => showImport(true));
+byId('close-import').addEventListener('click', () => showImport(false));
+byId('sample').addEventListener('click', () => openDemo());
+form.addEventListener('submit', event => {
+  event.preventDefault();
+  openReview(() => Promise.all([
+    readFile('history-file', MAX_BYTES), readFile('pins-file', 8192), readFile('key-file', 4096),
+  ]), false, true);
+});
+render();
+openDemo(false);</script>
+</body>
+</html>
