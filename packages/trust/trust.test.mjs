@@ -10,7 +10,8 @@ import { canonical, fingerprint, HISTORY, PINS, signatureMessage, SNAPSHOT } fro
 import { createPassport, verifyPassport } from '../passport/index.mjs';
 import { byteDigest, publicKey } from '../passport/format.mjs';
 import { createReviewerAttestation, signTrustPolicy, TRUST_CHECKPOINT, TRUST_POLICY,
-  verifyTrust, verifyTrustPolicy } from './index.mjs';
+  verifyTrust, verifyTrustPolicy, verifyTrustPolicyHistory, createTrustPolicyHistory, TRUST_POLICY_HISTORY,
+  createWitnessReceipt, verifyWitnessReceipt, WITNESS_PINS } from './index.mjs';
 
 function keyPair() {
   const { publicKey: pub, privateKey } = generateKeyPairSync('ed25519');
@@ -195,7 +196,139 @@ test('CLI creates and verifies a passport, refuses the wrong key, overwrite and 
     assert.equal(rejected.stdout, '');
     assert.equal(main(...verify, 'public.pem', '--pins', 'p.json').status, 2);
     assert.equal(main('trust', '--help').status, 0);
+
+    // Native command integration: one pinned policy and its successor, then a
+    // distinct witness receipt over the verified signed reviewer statement.
+    const witness = keyPair();
+    const custodyRecord = Buffer.from('synthetic custody bytes for CLI testing');
+    const attestationText = createReviewerAttestation({ ...f.attest, custodyRecord });
+    const witnessPins = { schema: WITNESS_PINS, organization: f.policy.organization, witness: 'site-witness',
+      witness_key: witness.digest, not_before_ms: 310, expires_ms: 450, revoked_ms: null };
+    const policy2 = f.signPolicy({ ...f.policy, version: 2, previous: fingerprint(JSON.parse(f.opts.policyText)) });
+    const inputs = {
+      'authority.pem': f.authority.publicPem, 'policy.json': f.opts.policyText, 'checkpoint.json': f.opts.checkpointText,
+      'policy-history.json': createTrustPolicyHistory([f.opts.policyText, policy2]),
+      'reviewer.pem': f.reviewer.publicPem, 'attestation.json': attestationText, 'custody.txt': custodyRecord,
+      'witness-pins.json': canonical(witnessPins), 'witness-secret.pem': witness.privatePem, 'witness-public.pem': witness.publicPem,
+    };
+    for (const [name, data] of Object.entries(inputs)) writeFileSync(join(dir, name), data);
+    const advance = main('trust', 'advance', 'policy-history.json', '--checkpoint', 'checkpoint.json',
+      '--authority-key', 'authority.pem', '--at-ms', '400');
+    assert.equal(advance.status, 0, advance.stderr);
+    assert.equal(JSON.parse(advance.stdout).checkpoint.version, 2);
+    assert.equal(readFileSync(join(dir, 'checkpoint.json'), 'utf8'), f.opts.checkpointText);
+    const common = ['test.pverify', '--policy', 'policy.json', '--checkpoint', 'checkpoint.json',
+      '--authority-key', 'authority.pem', '--trusted-key', 'public.pem', '--pins', 'p.json', '--at-ms', '400',
+      '--attestation', 'attestation.json', '--reviewer-key', 'reviewer.pem', '--custody-record', 'custody.txt',
+      '--witness-pins', 'witness-pins.json'];
+    const witnessArgs = ['trust', 'witness', ...common, '--witness-signing-key', 'witness-secret.pem',
+      '--witnessed-ms', '360', '--out', 'witness.json'];
+    assert.equal(main(...witnessArgs).status, 2);
+    const witnessResult = main(...witnessArgs, '--confirm-witnessed');
+    assert.equal(witnessResult.status, 0, witnessResult.stderr);
+    assert.equal(main(...witnessArgs, '--confirm-witnessed').status, 1);
+    const verifyArgs = ['trust', 'verify-witness', ...common, '--witness-receipt', 'witness.json', '--witness-key'];
+    const replay = main(...verifyArgs, 'witness-public.pem');
+    assert.equal(replay.status, 0, replay.stderr);
+    assert.equal(JSON.parse(replay.stdout).physical_disconnection, 'not_independently_observed_by_software');
+    const wrong = main(...verifyArgs, 'wrong.pem');
+    assert.equal(wrong.status, 1);
+    assert.equal(wrong.stdout, '');
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
+});
+
+test('bounded policy history advances across missed versions, including expired anchor', () => {
+  const f = fixture();
+  const first = JSON.parse(f.opts.policyText);
+  const secondPolicy = { ...f.policy, version: 2, previous: fingerprint(first), published_ms: 950, expires_ms: 1100 };
+  const second = JSON.parse(f.signPolicy(secondPolicy));
+  const third = JSON.parse(f.signPolicy({ ...secondPolicy, version: 3, previous: fingerprint(second),
+    published_ms: 1090, expires_ms: 1500 }));
+  const chain = policies => canonical({ schema: TRUST_POLICY_HISTORY, policies });
+  const advance = (policies, policyAtMs = 1200, extra = {}) => verifyTrustPolicyHistory({
+    historyText: chain(policies), checkpointText: f.opts.checkpointText, authorityKeyPem: f.authority.publicPem,
+    policyAtMs, ...extra,
+  });
+  assert.equal(createTrustPolicyHistory([first, second, third].map(canonical)), chain([first, second, third]));
+  assert.throws(() => createTrustPolicyHistory([]), /history/i);
+  const report = advance([first, second, third]);
+  assert.equal(report.checkpoint.version, 3);
+  assert.equal(report.successors_verified, 2);
+  assert.equal(report.checkpoint.policy_sha256, fingerprint(third));
+  assert.equal(verifyTrustPolicy({ ...f.opts, policyAtMs: 1200, policyText: canonical(third),
+    checkpointText: canonical(report.checkpoint) }).checkpoint.version, 3);
+  assert.equal(advance([first], 400).successors_verified, 0);
+  assert.throws(() => advance([second, third]), /pinned version/i);
+  assert.throws(() => advance([first, third]), /gap/i);
+  assert.throws(() => advance([first, second, second]), /fork/i);
+  assert.throws(() => advance([first, second, third], 1089), /publication/i);
+  assert.throws(() => advance([first, second], 1100), /final policy/i);
+  assert.throws(() => advance([first, second, third], 1200, { authorityKeyPem: f.intruder.publicPem }), /authority/i);
+  assert.throws(() => advance([first, { ...second, payload: { ...second.payload, expires_ms: 1250 } }, third]), /signature/i);
+  assert.throws(() => advance([]), /history/i);
+  assert.throws(() => advance(Array(65).fill(first)), /history/i);
+  const backward = JSON.parse(f.signPolicy({ ...secondPolicy, published_ms: 289 }));
+  assert.throws(() => advance([first, backward], 1000), /publication time/i);
+  const fork = JSON.parse(f.signPolicy({ ...secondPolicy, previous: f.intruder.digest }));
+  assert.throws(() => advance([first, fork], 1000), /fork/i);
+});
+
+test('policy-chain continuity refuses revocation resurrection, key reassignment or reuse', () => {
+  const f = fixture();
+  const first = JSON.parse(f.opts.policyText);
+  const successor = (previous, bindings) => JSON.parse(f.signPolicy({ ...f.policy, version: previous.payload.version + 1,
+    previous: fingerprint(previous), bindings }));
+  const advance = policies => verifyTrustPolicyHistory({ historyText: canonical({ schema: TRUST_POLICY_HISTORY, policies }),
+    checkpointText: f.opts.checkpointText, authorityKeyPem: f.authority.publicPem, policyAtMs: 400 });
+  const revoked = [{ ...f.policy.bindings[0], revoked_ms: 250 }, f.policy.bindings[1]];
+  const second = successor(first, revoked);
+  const earlier = successor(second, [{ ...revoked[0], revoked_ms: 200 }, revoked[1]]);
+  assert.equal(advance([first, second, earlier]).checkpoint.version, 3);
+  assert.throws(() => advance([first, second, successor(second, f.policy.bindings)]), /revocation/i);
+  assert.throws(() => advance([first, second, successor(second, [{ ...revoked[0], revoked_ms: 251 }, revoked[1]])]), /revocation/i);
+  assert.throws(() => advance([first, successor(first, [{ ...f.policy.bindings[0], principal: 'renamed' }, revoked[1]])]),
+    /reassigned/i);
+  const rotated = successor(second, [{ ...f.policy.bindings[0], key: f.intruder.digest }, revoked[1]]);
+  assert.equal(advance([first, second, rotated]).checkpoint.version, 3);
+  assert.throws(() => advance([first, second, rotated, successor(rotated, revoked)]), /retired key/i);
+});
+
+test('custody witness signs the precise replay under independently held identity and key pins', () => {
+  const f = fixture({ requireReviewer: true });
+  const witness = keyPair();
+  const custodyRecord = Buffer.from('synthetic custody transfer, not a witnessed human event');
+  const attestationText = createReviewerAttestation({ ...f.attest, custodyRecord });
+  const pins = { schema: WITNESS_PINS, organization: f.policy.organization, witness: 'site-witness',
+    witness_key: witness.digest, not_before_ms: 310, expires_ms: 450, revoked_ms: null };
+  const base = { ...f.opts, attestationText, reviewerKeyPem: f.reviewer.publicPem, custodyRecord,
+    witnessPinsText: canonical(pins) };
+  const create = { ...base, witnessPrivateKeyPem: witness.privatePem, witnessedMs: 360, confirmedWitnessed: true };
+  const witnessReceiptText = createWitnessReceipt(create);
+  const verify = { ...base, witnessKeyPem: witness.publicPem, witnessReceiptText };
+  const result = verifyWitnessReceipt(verify);
+  assert.equal(result.witness.status, 'signature_and_independent_pins_verified');
+  assert.equal(result.witness.principal, 'site-witness');
+  assert.equal(result.physical_disconnection, 'not_independently_observed_by_software');
+  assert.equal(result.custody_sha256, byteDigest(custodyRecord));
+  assert.equal(result.trust_report_sha256, fingerprint(verifyTrust(base)));
+  assert.equal(result.reviewer_attestation_sha256, fingerprint(JSON.parse(attestationText)));
+  assert.equal(createWitnessReceipt(create), witnessReceiptText);
+  assert.throws(() => createWitnessReceipt({ ...create, confirmedWitnessed: false }), /explicitly confirm/i);
+  assert.throws(() => createWitnessReceipt({ ...create, witnessedMs: 349 }), /time/i);
+  assert.throws(() => createWitnessReceipt({ ...create, witnessedMs: 401 }), /time/i);
+  assert.throws(() => createWitnessReceipt({ ...create, witnessPinsText: canonical({ ...pins, witness: 'audit' }) }), /separate/i);
+  assert.throws(() => createWitnessReceipt({ ...create, witnessPinsText: canonical({ ...pins, witness_key: f.producer.digest }),
+    witnessPrivateKeyPem: f.producer.privatePem }), /separate/i);
+  assert.throws(() => createWitnessReceipt({ ...create, witnessPinsText: canonical({ ...pins, witness_key: f.authority.digest }),
+    witnessPrivateKeyPem: f.authority.privatePem }), /separate/i);
+  assert.throws(() => createWitnessReceipt({ ...create, witnessPinsText: canonical({ ...pins, revoked_ms: 400 }) }), /revoked/i);
+  assert.throws(() => createWitnessReceipt({ ...create, custodyRecord: undefined }), /matched detached/i);
+  assert.throws(() => verifyWitnessReceipt({ ...verify, witnessKeyPem: f.intruder.publicPem }), /pins/i);
+  assert.throws(() => verifyWitnessReceipt({ ...verify, custodyRecord: Buffer.from('altered') }), /custody/i);
+  assert.throws(() => verifyWitnessReceipt({ ...verify, policyAtMs: 401 }), /exact/i);
+  assert.throws(() => verifyWitnessReceipt({ ...verify, witnessPinsText: canonical({ ...pins, expires_ms: 451 }) }), /exact/i);
+  assert.throws(() => verifyWitnessReceipt({ ...verify,
+    witnessReceiptText: canonical({ ...JSON.parse(witnessReceiptText), signature: '0'.repeat(128) }) }), /signature/i);
 });

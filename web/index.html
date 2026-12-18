@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-BNHY/P3Mn29OSBkWarcjCi493JE3/M0rk3me18A4JrY='; style-src 'sha256-xGfbar5vAdnMSxTG8vmSZ/Ize+LX5N9V/dj38fZ+F9M='; base-uri 'none'; form-action 'none'; frame-src 'none'; object-src 'none'; connect-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-rR0N6Vlq1X2PvDt3fSdZUyAT9NwMLl+2uEATrr2FpqU='; style-src 'sha256-KwdPh62T1LiuulWyZR+WGn/itXDxjBwoA+HFVgnAgwY='; base-uri 'none'; form-action 'none'; frame-src 'none'; object-src 'none'; connect-src 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Predator Verify · Assessment review</title>
 <style>:root{color-scheme:light;--bg:#f5f6f3;--paper:#fff;--ink:#182421;--muted:#53625b;--line:#daded7;--green:#14634f;--forest:#142d26;--soft:#e4eee6;--warn:#874014;--focus:#1c6bb5;--mono:"Cascadia Mono","Courier New",monospace;font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
@@ -15,7 +15,17 @@ main{min-width:0;width:100%;max-width:1440px;padding:0 min(4vw,52px) 50px;margin
 .controls{display:flex;align-items:end;flex-wrap:wrap;gap:10px;margin-bottom:10px}.controls label{font-weight:650;font-size:.83rem;min-width:0}.controls input,.controls select{display:block;margin-top:4px;width:100%;min-height:38px;background:var(--paper);border:1px solid #bfcac1;border-radius:6px;padding:6px 9px;color:var(--ink);font-size:.88rem}.controls input{min-width:min(15rem,70vw)}.results{font-size:.82rem;color:var(--muted);margin-bottom:9px}.table-frame{overflow:auto;border:1px solid var(--line);border-radius:8px;background:var(--paper)}table{border-collapse:collapse;width:100%;font-size:.86rem;text-align:left}th,td{padding:.65rem .7rem;border-top:1px solid var(--line);vertical-align:top;overflow-wrap:anywhere}thead th{border:0;background:#edf2ec;color:var(--forest);font-size:.78rem}th[scope=row]{font-weight:650}.table-frame td:first-child{min-width:115px}.table-frame:focus-visible{outline:3px solid var(--focus);outline-offset:3px}.data-list{display:grid;gap:.6rem;margin:.7rem 0 0}.data-list .mono{font-size:.78rem}.timeline{display:grid;gap:10px;margin:0;padding-left:1.7rem}.timeline li::marker{font-size:.78rem;color:var(--green);font-weight:750}.timeline .card{margin-left:2px}.footer-note{margin:17px 0;color:var(--muted);font-size:.83rem}.blank{border:1px dashed #bfc9c1;border-radius:8px;padding:18px;color:var(--muted);background:var(--paper)}
 @media(max-width:920px){.shell{grid-template-columns:184px minmax(0,1fr)}.sidebar{padding-inline:12px}.hero{align-items:start}.trust-strip{align-items:start}.trust-strip div{min-width:max-content}}
 @media(max-width:690px){.shell{display:block}.sidebar{position:static;min-height:0;padding:12px 16px;border-right:0;border-bottom:1px solid var(--line)}.brand{padding:0}.sidebar nav{display:flex;flex-wrap:wrap;gap:2px;margin-top:12px}.nav-button{width:auto;min-height:39px;padding:5px 8px;gap:3px;font-size:.78rem}.offline{display:none}main{padding:0 15px 30px}.top{min-height:58px}.hero{display:block;padding:21px 0 17px}.hero>.tag{margin-top:10px}.trust-strip{display:block}.trust-strip p{margin-top:6px}.metrics{gap:6px}.metric{padding:9px}.metric strong{font-size:1.55rem}.fact-grid{grid-template-columns:1fr;gap:8px}.table-frame{margin-bottom:8px}.table-frame table{min-width:455px}}
-@media(prefers-contrast:more){:root{--line:#7b8e83;--muted:#33473e}.tag{border-color:currentColor}}</style>
+@media(prefers-contrast:more){:root{--line:#7b8e83;--muted:#33473e}.tag{border-color:currentColor}}
+
+
+/* Keep persistent trust and review controls readable at small viewport sizes. */
+.top-actions{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
+#view>.trust-strip{margin-bottom:15px}
+#view-title:focus-visible,#notice:focus-visible{outline:3px solid var(--focus);outline-offset:4px}
+.notice.success{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden;white-space:nowrap;padding:0;margin:0;border:0}
+.pager{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;margin:0 0 10px}
+.pager button:disabled{opacity:.48;cursor:default}
+@media(max-width:440px){.top{align-items:flex-start;padding:10px 0;flex-direction:column}.top-actions{justify-content:flex-start}.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.controls{align-items:stretch;flex-direction:column}.controls input{min-width:0}.controls .button{align-self:flex-start}.trust-strip div{min-width:0}.sidebar nav{gap:4px}.nav-button{min-height:42px}}</style>
 </head>
 <body>
 <a class="skip" href="#workspace">Skip to review</a>
@@ -26,7 +36,7 @@ main{min-width:0;width:100%;max-width:1440px;padding:0 min(4vw,52px) 50px;margin
     <div class="offline"><span class="signal" aria-hidden="true"></span> Offline workspace</div>
   </aside>
   <main id="workspace" tabindex="-1">
-    <header class="top"><div id="location">Assessment review</div><button type="button" id="open-import" class="button primary">Import history</button></header>
+    <header class="top"><div id="location">Assessment review</div><div class="top-actions"><button type="button" id="clear-review" class="button">Clear review</button><button type="button" id="open-import" class="button primary" aria-expanded="false" aria-controls="import-panel">Import history</button></div></header>
     <section id="import-panel" class="import-panel" aria-labelledby="import-title" hidden>
       <div class="section-heading"><h2 id="import-title" tabindex="-1">Import a signed history</h2><button type="button" id="close-import" class="button">Close</button></div>
       <p>Choose the transferred history and the site pins and public key you obtained independently.</p>
@@ -39,7 +49,7 @@ main{min-width:0;width:100%;max-width:1440px;padding:0 min(4vw,52px) 50px;margin
         <div class="actions"><button class="button primary" id="verify-import" type="submit">Verify and open</button><button id="sample" class="button" type="button">Open synthetic example</button></div>
       </form>
     </section>
-    <div id="notice" role="status" aria-live="polite" aria-atomic="true"></div>
+    <div id="notice" role="status" aria-live="polite" aria-atomic="true" tabindex="-1"></div>
     <section id="view" aria-labelledby="view-title"></section>
   </main>
 </div>
@@ -428,6 +438,7 @@ let active = 'Overview';
 let session = null;
 let busy = false;
 let search = '';
+const PAGE_SIZE = 40;
 
 function element(tag, content, className) {
   const node = document.createElement(tag);
@@ -500,16 +511,31 @@ function finding(row) {
       statusTag(row.change)),
     dataList([['Observed fact', row.fact], ['Unknown condition', row.gap], ['Next request', row.request]], 'fact-grid'));
 }
-function overview({report}) {
-  const rows = [...report.rows].sort((a, b) => Number(Boolean(a.latest)) - Number(Boolean(b.latest)));
-  const banner = group('div', 'trust-strip',
+// Ordering is a review convenience, not an independent severity or remediation judgment.
+function reviewPriority(row) {
+  if (row.membership === 'missing') return 0;
+  if (!row.latest) return 1;
+  if (row.latest.status === 'different') return 2;
+  if (['incomplete', 'context_changed'].includes(row.change)) return 3;
+  if (['expired', 'cached', 'unknown'].includes(row.latest.status)) return 4;
+  if (['no_new_evidence', 'previous_expired', 'previous_cached', 'previous_unknown'].includes(row.change)) return 5;
+  if (row.membership === 'additional') return 6;
+  return 7;
+}
+function integrityStrip() {
+  return group('div', 'trust-strip',
     group('div', '', element('strong', 'Integrity verified'), tag('Custody not assessed', 'dark')),
-    element('p', 'Producer signatures, chain links and supplied pins matched.'));
+    element('p', 'Producer signatures, chain links and supplied pins matched. Original evidence and repair are not independently verified.'));
+}
+function overview({report}) {
+  const rows = [...report.rows].sort((a, b) => reviewPriority(a) - reviewPriority(b));
+  const banner = integrityStrip();
   const highlights = group('div', 'card-list', ...rows.slice(0, 3).map(finding));
   return [
     heading(report.assessment, (report.complete ? 'Complete' : 'Incomplete') + ' supplied assessment · Review cutoff ' +
       date(report.cutoff_ms), 'Assessment overview'), banner, metrics(report),
-    titleBar('Review findings', button('View all findings', () => navigate('Findings'))),
+    titleBar('Review priorities', button('View all findings', () => navigate('Findings'))),
+    element('p', 'Missing, differing and non-current evidence appears first. This order is not a security severity rating.', 'results'),
     rows.length ? highlights : blank('This assessment contains no check or asset pairs.'),
     element('p', report.limitation, 'footer-note'),
   ];
@@ -547,20 +573,44 @@ function filtered(report, field, caption, display) {
   select.firstChild.value = '';
   const results = element('div', undefined, 'results');
   results.setAttribute('role', 'status');
+  results.setAttribute('aria-atomic', 'true');
   const list = element('div');
+  const reset = button('Clear filters', () => {
+    input.value = '';
+    select.value = '';
+    page = 0;
+    refresh();
+    input.focus();
+  });
+  let page = 0;
+  const previous = button('Previous page', () => { page--; refresh(); if (previous.disabled) next.focus(); });
+  const next = button('Next page', () => { page++; refresh(); if (next.disabled) previous.focus(); });
+  const pager = group('div', 'pager', previous, next);
+  pager.setAttribute('role', 'group');
+  pager.setAttribute('aria-label', 'Result pages');
   function refresh() {
     search = input.value;
     const query = search.trim().toLowerCase();
     const rows = report.rows.filter(row => rowTitle(row).toLowerCase().includes(query) &&
       (!select.value || select.value === row[field]));
-    results.textContent = rows.length + ' of ' + report.rows.length + ' check and asset pairs';
-    list.replaceChildren(rows.length ? display(rows) : blank('No checks match these filters.'));
+    const pages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
+    page = Math.min(Math.max(0, page), pages - 1);
+    const start = page * PAGE_SIZE;
+    const visible = rows.slice(start, start + PAGE_SIZE);
+    results.textContent = rows.length
+      ? 'Showing ' + (start + 1) + '–' + (start + visible.length) + ' of ' + rows.length + ' matching pairs (' + report.rows.length + ' total). Page ' + (page + 1) + ' of ' + pages + '.'
+      : 'Showing 0 of ' + report.rows.length + ' check and asset pairs.';
+    previous.disabled = page === 0;
+    next.disabled = page === pages - 1;
+    pager.hidden = pages < 2;
+    list.replaceChildren(rows.length ? display(visible) : blank('No checks match these filters.'));
   }
-  input.addEventListener('input', refresh);
-  select.addEventListener('change', refresh);
+  function resetPage() { page = 0; refresh(); }
+  input.addEventListener('input', resetPage);
+  select.addEventListener('change', resetPage);
   refresh();
   return [group('div', 'controls', group('label', '', 'Find checks', input),
-    group('label', '', 'Filter', select)), results, list];
+    group('label', '', 'Filter', select), reset), results, pager, list];
 }
 function details(label, ...children) {
   return group('details', 'detail', element('summary', label), ...children);
@@ -642,13 +692,18 @@ function render() {
     if (node.dataset.view === active) node.setAttribute('aria-current', 'page');
     else node.removeAttribute('aria-current');
   }
+  view.setAttribute('aria-busy', String(busy));
+  byId('clear-review').disabled = busy;
+  byId('open-import').disabled = busy;
   if (!session) {
     view.replaceChildren(heading(active, 'Review a signed assessment history offline.'),
-      blank(busy ? 'Verifying the assessment, pins, and key…' : 'Import a signed assessment history to use this view.'));
+      blank(busy ? 'Verifying the assessment, pins, and key…' : 'Import a signed assessment history to use this view.'),
+      ...(!busy ? [group('div', 'actions', button('Import history', () => showImport(true), 'primary'),
+        button('Open synthetic example', () => openDemo()))] : []));
     return;
   }
   if (active === 'Overview') view.replaceChildren(...overview(session));
-  else view.replaceChildren(heading(active, titles[active], session.report.assessment), ...screens[active](session));
+  else view.replaceChildren(heading(active, titles[active], session.report.assessment), integrityStrip(), ...screens[active](session));
 }
 function navigate(name, focus = true) {
   active = name;
@@ -662,7 +717,20 @@ function notice(text, level) {
 }
 function showImport(show) {
   importPanel.hidden = !show;
+  byId('open-import').setAttribute('aria-expanded', String(show));
   (show ? byId('import-title') : byId('open-import')).focus();
+}
+function clearReview() {
+  if (busy) return;
+  session = null;
+  search = '';
+  active = 'Overview';
+  form.reset();
+  importPanel.hidden = true;
+  byId('open-import').setAttribute('aria-expanded', 'false');
+  notice('Local review cleared. Previously downloaded files are not deleted.', 'progress');
+  render();
+  byId('view-title').focus();
 }
 async function readFile(id, max) {
   const file = byId(id).files[0];
@@ -672,7 +740,7 @@ async function readFile(id, max) {
 async function openReview(read, synthetic, focus) {
   if (busy) return;
   busy = true;
-  for (const id of ['verify-import', 'sample']) byId(id).disabled = true;
+  for (const id of ['verify-import', 'sample', 'close-import']) byId(id).disabled = true;
   session = null;
   search = '';
   notice('Verifying locally…', 'progress');
@@ -681,19 +749,23 @@ async function openReview(read, synthetic, focus) {
     const {report, timeline} = await verifyHistory(...await read());
     const body = canonical(report);
     require(utf8.encode(body).length <= MAX_BYTES, 'The resulting review exceeds the report size limit.');
-    session = {report, timeline, body, synthetic, checksum: await fingerprint(report)};
+    const checksum = await fingerprint(report);
+    session = {report, timeline, body, synthetic, checksum};
     form.reset();
     importPanel.hidden = true;
-    notice('', '');
-    navigate('Overview', focus);
+    byId('open-import').setAttribute('aria-expanded', 'false');
+    notice('Integrity verified locally. Custody not assessed.', 'success');
+    active = 'Overview';
   } catch (error) {
+    session = null;
     notice('Verification refused. ' + error.message, 'error');
     importPanel.hidden = false;
-    render();
+    byId('open-import').setAttribute('aria-expanded', 'true');
   } finally {
     busy = false;
-    for (const id of ['verify-import', 'sample']) byId(id).disabled = false;
-    if (!session) render();
+    for (const id of ['verify-import', 'sample', 'close-import']) byId(id).disabled = false;
+    render();
+    if (focus) (session ? byId('view-title') : byId('notice')).focus();
   }
 }
 function openDemo(focus = true) {
@@ -710,6 +782,10 @@ for (const [name, icon] of views) {
 }
 byId('open-import').addEventListener('click', () => showImport(true));
 byId('close-import').addEventListener('click', () => showImport(false));
+byId('clear-review').addEventListener('click', clearReview);
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && !busy && !importPanel.hidden) showImport(false);
+});
 byId('sample').addEventListener('click', () => openDemo());
 form.addEventListener('submit', event => {
   event.preventDefault();

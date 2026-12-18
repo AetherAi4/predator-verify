@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash, generateKeyPairSync, sign } from 'node:crypto';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, rmSync, rmdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -204,5 +204,40 @@ test('standalone CLI verifies from disk and emits no report on refusal', () => {
     assert.equal(run(['--unknown-flag']).status, 2);
   } finally {
     rmSync(dir, {recursive: true, force: true});
+  }
+});
+
+test('normalized adapter CLI reads strictly bounded regular local files and refuses remote and malformed inputs', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'pv-intelligence-import-'));
+  try {
+    const file = join(dir, 'normalized.json');
+    const cli = fileURLToPath(new URL('./cli.mjs', import.meta.url));
+    const run = path => spawnSync(process.execPath, [cli, '--adapter', path, '--json'], {encoding: 'utf8'});
+    writeFileSync(file, JSON.stringify(external));
+    const result = run(file);
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(JSON.parse(result.stdout).imports[0].trust, 'unverified_external_report');
+    for (const value of [
+      JSON.stringify(external).replace('"trust":', '"trust":"unverified_external_report","trust":'),
+      JSON.stringify({...external, extra: '['}).replace('"["', '['.repeat(65) + '0' + ']'.repeat(65)),
+      JSON.stringify({...external, source: {...external.source, version: ''}}),
+      JSON.stringify({...external, source: {...external.source, version: 'x'.repeat(2049)}}),
+    ]) {
+      writeFileSync(file, value);
+      const refused = run(file);
+      assert.equal(refused.status, 1, refused.stderr);
+      assert.equal(refused.stdout, '');
+    }
+    for (const path of ['https://example.invalid/normalized.json', '//example.invalid/normalized.json']) {
+      const refused = run(path);
+      assert.equal(refused.status, 2, refused.stderr);
+      assert.equal(refused.stdout, '');
+    }
+    const nonfile = run(dir);
+    assert.equal(nonfile.status, 1);
+    assert.equal(nonfile.stdout, '');
+  } finally {
+    rmSync(join(dir, 'normalized.json'), {force: true});
+    rmdirSync(dir);
   }
 });

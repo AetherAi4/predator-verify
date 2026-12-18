@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: MIT
-import { checkPins, fingerprint, parseInput, verifyCoverage } from '../coverage/coverage.mjs';
+import { canonical, checkPins, fingerprint, parseInput, verifyCoverage, MAX_BYTES } from '../coverage/coverage.mjs';
 import { summarizeImport } from './imports.mjs';
 
 export const INTELLIGENCE = 'predator.verify-intelligence/v1';
 export const MAX_SOURCES = 8;
+export const MAX_REPORT_BYTES = 4 * MAX_BYTES;
 
 const keyOf = row => row.asset + '/' + row.check;
 const time = value => Number.isSafeInteger(value) && value >= 0 && value < 253402300800000;
@@ -212,8 +213,10 @@ export function analyze({histories = [], adapters = [], cutoff_ms} = {}) {
   const imports = adapters.map(summarizeImport).sort((a, b) =>
     a.import_digest < b.import_digest ? -1 : a.import_digest > b.import_digest ? 1 : 0);
   if (new Set(imports.map(source => source.import_digest)).size !== imports.length) throw new Error('Duplicate adapter document.');
-  return {
+  const report = {
     schema: INTELLIGENCE, cutoff_ms: cutoff, sources, imports, opposing_reports: compareSources(sources),
     limitation: 'Signed histories record producer assertions. Unsigned imports record external reports. Signatures, digests and apparent disagreement cannot establish collection independence, current health, repair or custody.',
   };
+  if (Buffer.byteLength(canonical(report), 'utf8') > MAX_REPORT_BYTES) throw new Error('Intelligence report exceeds the output byte limit.');
+  return report;
 }

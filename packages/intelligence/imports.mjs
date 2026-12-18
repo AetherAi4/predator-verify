@@ -1,19 +1,19 @@
 // SPDX-License-Identifier: MIT
 import { fingerprint } from '../coverage/coverage.mjs';
+import { IMPORT_FORMATS, MAX_INPUT_BYTES, MAX_RECORDS } from '../adapters/adapters.mjs';
+export { MAX_NORMALIZED_BYTES } from '../adapters/strict-json.mjs';
 
 const schema = 'predator.verify-import/v1';
 const trust = 'unverified_external_report';
 const digest = value => typeof value === 'string' && /^sha256:[0-9a-f]{64}$/.test(value);
 const kinds = ['finding', 'component', 'check', 'subject', 'signature'];
-const formats = ['sarif', 'cyclonedx', 'spdx', 'trivy', 'grype', 'semgrep', 'scorecard', 'in-toto', 'sigstore'];
-const MAX_DECLARED_BYTES = 8 * 1024 * 1024;
-export const MAX_NORMALIZED_BYTES = 16 * 1024 * 1024;
 
 export function summarizeImport(document) {
   const source = document?.source;
-  if (document?.schema !== schema || document.trust !== trust || !formats.includes(source?.format) ||
-      !digest(source.sha256) || !Number.isSafeInteger(source.bytes) || source.bytes < 1 || source.bytes > MAX_DECLARED_BYTES ||
-      !Array.isArray(document.records) || document.records.length > 10000) {
+  if (document?.schema !== schema || document.trust !== trust || !IMPORT_FORMATS.includes(source?.format) ||
+      typeof source.version !== 'string' || source.version.length === 0 || source.version.length > 2048 || /[\x00-\x1f\x7f]/.test(source.version) ||
+      !digest(source.sha256) || !Number.isSafeInteger(source.bytes) || source.bytes < 1 || source.bytes > MAX_INPUT_BYTES ||
+      !Array.isArray(document.records) || document.records.length > MAX_RECORDS) {
     throw new Error('Expected a bounded, explicitly unsigned normalized adapter document.');
   }
   const records_by_kind = Object.fromEntries(kinds.map(kind => [kind, 0]));

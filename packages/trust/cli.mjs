@@ -5,7 +5,8 @@ import { canonical, fingerprint, MAX_BYTES, parseInput } from '../coverage/cover
 import { MAX_PASSPORT_BYTES, createPassport, verifyPassport } from '../passport/index.mjs';
 import { MAX_KEY_BYTES } from '../passport/format.mjs';
 import { MAX_ATTESTATION_BYTES, MAX_CUSTODY_BYTES, MAX_POLICY_BYTES, TRUST_CHECKPOINT,
-  createReviewerAttestation, signTrustPolicy, verifyTrust } from './index.mjs';
+  MAX_POLICY_HISTORY_BYTES, MAX_WITNESS_BYTES, createReviewerAttestation, signTrustPolicy, verifyTrust,
+  verifyTrustPolicyHistory, createWitnessReceipt, verifyWitnessReceipt } from './index.mjs';
 
 const trustInputs = '--policy POLICY --checkpoint CHECKPOINT --authority-key AUTHORITY.pem ' +
   '--trusted-key PRODUCER.pem --pins SITE.json --at-ms TIME [--passport-digest DIGEST]';
@@ -18,9 +19,17 @@ const usage = {
     ' [--attestation REVIEW --reviewer-key REVIEWER.pem [--custody-record RECORD]]\n' +
     'predator-verify trust attest PASSPORT ' + trustInputs +
     ' --reviewer ID --reviewer-signing-key REVIEWER.pem --reviewed-ms TIME --confirm-disconnected ' +
-    '[--custody-record RECORD] --out REVIEW',
+    '[--custody-record RECORD] --out REVIEW\n' +
+    'predator-verify trust advance HISTORY --checkpoint CHECKPOINT --authority-key AUTHORITY.pem --at-ms TIME\n' +
+    'predator-verify trust witness PASSPORT ' + trustInputs +
+    ' --attestation REVIEW --reviewer-key REVIEWER.pem --custody-record RECORD --witness-pins PINS ' +
+    '--witness-signing-key WITNESS.pem --witnessed-ms TIME --confirm-witnessed --out RECEIPT\n' +
+    'predator-verify trust verify-witness PASSPORT ' + trustInputs +
+    ' --attestation REVIEW --reviewer-key REVIEWER.pem --custody-record RECORD --witness-pins PINS ' +
+    '--witness-key WITNESS.pem --witness-receipt RECEIPT',
 };
 const commonTrust = ['policy', 'checkpoint', 'authority-key', 'trusted-key', 'pins', 'at-ms'];
+const witnessTrust = [...commonTrust, 'attestation', 'reviewer-key', 'custody-record', 'witness-pins'];
 const commands = {
   'passport create': { required: ['pins', 'signing-key', 'organization', 'out'], optional: ['references'] },
   'passport verify': { required: ['trusted-key', 'pins'], optional: ['passport-digest'] },
@@ -28,6 +37,10 @@ const commands = {
   'trust verify': { required: commonTrust, optional: ['passport-digest', 'attestation', 'reviewer-key', 'custody-record'] },
   'trust attest': { required: [...commonTrust, 'reviewer', 'reviewer-signing-key', 'reviewed-ms', 'out'],
     optional: ['passport-digest', 'custody-record'], boolean: 'confirm-disconnected' },
+  'trust advance': { required: ['checkpoint', 'authority-key', 'at-ms'], optional: [] },
+  'trust witness': { required: [...witnessTrust, 'witness-signing-key', 'witnessed-ms', 'out'],
+    optional: ['passport-digest'], boolean: 'confirm-witnessed' },
+  'trust verify-witness': { required: [...witnessTrust, 'witness-key', 'witness-receipt'], optional: ['passport-digest'] },
 };
 
 function readBounded(path, max) {
@@ -74,6 +87,18 @@ function getTrustInputs(values, file) {
   };
 }
 
+function getReviewInputs(values, file) {
+  return {
+    ...getTrustInputs(values, file),
+    attestationText: values.attestation === undefined ? undefined : readText(values.attestation, MAX_ATTESTATION_BYTES),
+    reviewerKeyPem: values['reviewer-key'] === undefined ? undefined : readText(values['reviewer-key'], MAX_KEY_BYTES),
+  };
+}
+
+function getWitnessInputs(values, file) {
+  return { ...getReviewInputs(values, file), witnessPinsText: readText(values['witness-pins'], MAX_WITNESS_BYTES) };
+}
+
 function writeNew(file, text) {
   writeFileSync(file, text + '\n', { flag: 'wx', mode: 0o600 });
 }
@@ -113,10 +138,30 @@ function run(command, file, values) {
       break;
     }
     case 'trust verify': {
-      const report = verifyTrust({
-        ...getTrustInputs(values, file),
-        attestationText: values.attestation === undefined ? undefined : readText(values.attestation, MAX_ATTESTATION_BYTES),
-        reviewerKeyPem: values['reviewer-key'] === undefined ? undefined : readText(values['reviewer-key'], MAX_KEY_BYTES),
+      const report = verifyTrust(getReviewInputs(values, file));
+      process.stdout.write(canonical(report) + '\n');
+      break;
+    }
+    case 'trust advance': {
+      const report = verifyTrustPolicyHistory({
+        historyText: readText(file, MAX_POLICY_HISTORY_BYTES),
+        checkpointText: readText(values.checkpoint, 8192),
+        authorityKeyPem: readText(values['authority-key'], MAX_KEY_BYTES),
+        policyAtMs: integerArgument(values['at-ms']),
+      });
+      process.stdout.write(canonical(report) + '\n');
+      break;
+    }
+    case 'trust witness':
+      writeNew(values.out, createWitnessReceipt({
+        ...getWitnessInputs(values, file), witnessPrivateKeyPem: readText(values['witness-signing-key'], MAX_KEY_BYTES),
+        witnessedMs: integerArgument(values['witnessed-ms']), confirmedWitnessed: values['confirm-witnessed'],
+      }));
+      break;
+    case 'trust verify-witness': {
+      const report = verifyWitnessReceipt({
+        ...getWitnessInputs(values, file), witnessKeyPem: readText(values['witness-key'], MAX_KEY_BYTES),
+        witnessReceiptText: readText(values['witness-receipt'], MAX_WITNESS_BYTES),
       });
       process.stdout.write(canonical(report) + '\n');
       break;

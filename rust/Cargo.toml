@@ -1,0 +1,13 @@
+[package]
+name = "predator-verify-rust"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+description = "Independent offline Predator Verify assessment coverage v1 reader"
+publish = false
+
+[[bin]]
+name = "predator-verify-rust"
+path = "src/main.rs"
+
+[dependencies]

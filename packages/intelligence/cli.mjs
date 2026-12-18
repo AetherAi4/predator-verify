@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 // SPDX-License-Identifier: MIT
-import { closeSync, fstatSync, lstatSync, openSync, readSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
-import { canonical, fingerprint, MAX_BYTES, parseInput } from '../coverage/coverage.mjs';
+import { canonical, fingerprint, MAX_BYTES } from '../coverage/coverage.mjs';
+import { isLocalPath, readLocalFile } from '../adapters/local-file.mjs';
+import { parseStrictJson } from '../adapters/strict-json.mjs';
 import { analyze, MAX_SOURCES } from './intelligence.mjs';
 import { MAX_NORMALIZED_BYTES } from './imports.mjs';
 
@@ -55,21 +56,8 @@ export function renderIntelligence(report) {
   return [...lines, '', report.limitation].join('\n');
 }
 
-function readBounded(path, max) {
-  if (!lstatSync(path).isFile()) throw new Error('Regular local file required.');
-  const descriptor = openSync(path, 'r');
-  try {
-    const info = fstatSync(descriptor);
-    if (!info.isFile() || info.size > max) throw new Error('Input exceeds file limit.');
-    const buffer = Buffer.alloc(max + 1);
-    let used = 0;
-    let count;
-    while (used < buffer.length && (count = readSync(descriptor, buffer, used, buffer.length - used, null)) > 0) used += count;
-    if (used === 0 || used > max) throw new Error('Empty or oversized input.');
-    return new TextDecoder('utf-8', {fatal: true, ignoreBOM: true}).decode(buffer.subarray(0, used));
-  } finally {
-    closeSync(descriptor);
-  }
+function readText(path, max) {
+  return new TextDecoder('utf-8', {fatal: true, ignoreBOM: true}).decode(readLocalFile(path, max));
 }
 
 function parseOptions(args) {
@@ -79,17 +67,22 @@ function parseOptions(args) {
     if (!value || value.startsWith('-')) throw new Error('Missing option value.');
     return value;
   };
-  const main = args[0] && !args[0].startsWith('-') ? {history: take()} : null;
+  const takePath = () => {
+    const path = take();
+    if (!isLocalPath(path)) throw new Error('Expected a local file path.');
+    return path;
+  };
+  const main = args[0] && !args[0].startsWith('-') ? {history: takePath()} : null;
   const histories = main ? [main] : [];
   const adapters = [];
   let json = false;
   let cutoff_ms;
   while (args.length) {
     const flag = args.shift();
-    if (flag === '--trusted-key' && main && !main.key) main.key = take();
-    else if (flag === '--pins' && main && !main.pins) main.pins = take();
-    else if (flag === '--peer' && main) histories.push({history: take(), pins: take(), key: take()});
-    else if (flag === '--adapter') adapters.push(take());
+    if (flag === '--trusted-key' && main && !main.key) main.key = takePath();
+    else if (flag === '--pins' && main && !main.pins) main.pins = takePath();
+    else if (flag === '--peer' && main) histories.push({history: takePath(), pins: takePath(), key: takePath()});
+    else if (flag === '--adapter') adapters.push(takePath());
     else if (flag === '--cutoff-ms' && !main && cutoff_ms === undefined) {
       const value = take();
       if (!/^(0|[1-9][0-9]{0,14})$/.test(value) || Number(value) >= 253402300800000) throw new Error('Invalid cutoff.');
@@ -116,10 +109,10 @@ export function analyzeMain(argv) {
   }
   try {
     const histories = options.histories.map(({history, pins, key}) => ({
-      historyText: readBounded(history, MAX_BYTES), pinsText: readBounded(pins, 8192),
-      keyPem: readBounded(key, 4096),
+      historyText: readText(history, MAX_BYTES), pinsText: readText(pins, 8192),
+      keyPem: readText(key, 4096),
     }));
-    const adapters = options.adapters.map(path => parseInput(readBounded(path, MAX_NORMALIZED_BYTES), MAX_NORMALIZED_BYTES));
+    const adapters = options.adapters.map(path => parseStrictJson(readLocalFile(path, MAX_NORMALIZED_BYTES), {normalized: true}));
     const report = analyze({histories, adapters, cutoff_ms: options.cutoff_ms});
     const body = options.json ? canonical(report) : renderIntelligence(report);
     if (Buffer.byteLength(body, 'utf8') > 4 * MAX_BYTES) throw new Error('Report exceeds limit.');

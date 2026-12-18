@@ -14,3 +14,7 @@ Use local file reads with size limits in your application. Do not derive trust m
 [Native Python coverage SDK](../python/README.md) · [Public coverage format](../packages/coverage/README.md) · [Evidence adapters](../ADAPTERS.md) · [Intelligence](intelligence.md) · [Passport](passport.md) · [Trust](trust.md)
 
 Go, Rust, and WebAssembly SDKs and native Python/browser parity for newer extension formats remain future work. Python currently covers the stable v1 coverage format; see the conformance suite and release evidence for what was actually run.
+
+## Independent implementation
+
+For a separately compiled v1 assessment coverage reader, see [Rust portability guide](portable-sdk.md). It requires explicit trusted local OpenSSL and private scratch; it supports canonical coverage review, not the entire JavaScript SDK or all trust/passport formats. The Python reader remains available independently. See native conformance evidence before adopting either new runtime.
