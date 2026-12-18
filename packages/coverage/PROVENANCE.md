@@ -1,0 +1,3 @@
+# Provenance
+
+New public coverage code and format: Aether AI LLC, MIT. The standalone repository retains the MIT-licensed existing Node verifier `packages/predator-verify.mjs` byte-for-byte from [public Predator commit](https://github.com/AetherAi4/Predator/commit/e39d67f6f5f3a01e3700bb19e09bc6a343e09ad8), blob `f240e34274e09260ef32fbe93051fa08c5dfea55`. Embedded public legacy fixtures retain their existing source manifest. No private source modules are copied here. The coverage format is a new generic producer assertion; the private adapter is separately maintained and is not distributed in this project. The Node wrapper is additive; existing legacy core, fixture and receipt semantics are unchanged.
